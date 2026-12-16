@@ -1,0 +1,225 @@
+/* Compact auth panels over the project's original black-purple scenes. */
+html:has(.agent-public-page) { background: #05030b; }
+.agent-public-page {
+    --agent-ink: #f5f1fb;
+    --agent-ink-soft: #dbd1e8;
+    --agent-muted: #bcb0ca;
+    --agent-faint: #9889a9;
+    --agent-canvas: #05030b;
+    --agent-surface: #181221;
+    --agent-surface-soft: #21182e;
+    --agent-line: #372b48;
+    --agent-line-strong: #514066;
+    --agent-primary: #a78bfa;
+    --agent-primary-hover: #c4b5fd;
+    --agent-primary-soft: #302045;
+    --agent-danger: #fda4af;
+    color-scheme: dark;
+    color: var(--agent-ink);
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.agent-public-page .agent-public-shell,
+.agent-public-page .agent-public-shell:has(.agent-onboarding),
+.agent-public-page .agent-public-shell:has(.agent-recovery-scene) {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 56px 24px;
+    overflow: visible;
+    background: var(--agent-canvas);
+}
+.agent-public-page .agent-public-shell::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    background: rgba(3, 2, 9, .28);
+    pointer-events: none;
+}
+.agent-public-page :is(.agt-light-tunnel, .agent-onboarding-ether, .agent-recovery-ether) {
+    position: fixed;
+    z-index: -2;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+}
+/* These are scene ancestors, including registration's nested visual area.
+   Animate only the inner panels so fixed canvases remain viewport-sized. */
+.agent-public-page :is(.agt-auth, .agent-onboarding, .agent-recovery-scene, .agent-onboarding-visual) {
+    transform: none;
+    animation: none;
+}
+.agent-public-page :is(.agt-auth, .agent-onboarding, .agent-recovery-scene) {
+    position: relative;
+    display: block;
+    width: min(444px, 100%);
+    min-height: 0;
+    margin: 0;
+    padding: 20px;
+    overflow: visible;
+    border: 1px solid var(--agent-line-strong);
+    border-radius: 9px;
+    background: rgba(15, 10, 23, .96);
+    box-shadow: inset 0 1px #ffffff0b, inset 0 -2px #00000024, 0 16px 48px #00000066;
+}
+.agent-public-page .agt-auth-card { display: block; min-height: 0; padding: 0; }
+.agent-public-page :is(.agt-login-box, .agent-recovery-card) {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 24px 22px;
+    border: 1px solid var(--agent-line-strong);
+    border-radius: 9px;
+    background: linear-gradient(155deg, #a78bfa08, transparent 42%), var(--agent-surface);
+    box-shadow: inset 1px 2px 4px #00000024, inset 0 -1px #ffffff08;
+    color: var(--agent-ink);
+    backdrop-filter: none;
+    animation: none;
+}
+.agent-public-page :is(.agt-login-brand, .agent-recovery-brand) {
+    gap: 10px;
+    padding-bottom: 18px;
+    margin-bottom: 22px;
+    border-color: var(--agent-line);
+}
+.agent-public-page :is(.agt-login-brand img, .agent-recovery-brand img, .agent-onboarding-brand img) {
+    width: 34px;
+    height: 34px;
+    padding: 4px;
+    flex: none;
+    border: 1px solid #e8e0ef;
+    border-radius: 6px;
+    background: #f5f1fb;
+    object-fit: contain;
+}
+.agent-public-page :is(.agt-login-brand strong, .agent-recovery-brand strong, .agent-onboarding-brand strong) {
+    color: var(--agent-ink);
+    font-family: "Bahnschrift", "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.agent-public-page :is(.agt-login-brand span, .agent-recovery-brand small, .agent-onboarding-brand small) { color: var(--agent-muted); font-size: 11px; }
+.agent-public-page :is(.agt-login-box h1, .agent-recovery-copy h1, .agent-onboarding-panel-head h2) {
+    margin: 0 0 20px;
+    color: var(--agent-ink);
+    font-size: 22px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+.agent-public-page .agt-login-box h1 { text-align: left; }
+.agent-public-page .agt-login-tabs { gap: 4px; padding: 4px; margin-bottom: 21px; border-color: var(--agent-line); border-radius: 6px; background: #100c18; }
+.agent-public-page .agt-login-tab { min-height: 37px; color: var(--agent-muted); border-radius: 4px; }
+.agent-public-page .agt-login-tab:hover { color: var(--agent-ink); background: var(--agent-surface-soft); }
+.agent-public-page .agt-login-tab.is-active { color: #ede4ff; background: var(--agent-primary-soft); box-shadow: inset 0 1px #ffffff0d, 0 1px 3px #00000030; }
+.agent-public-page :is(.agt-field label, .agent-field > label, .agent-recovery-form label) { color: var(--agent-muted); font-size: 13px; font-weight: 500; }
+.agent-public-page :is(.agt-input, .agent-input, .agent-select) {
+    min-width: 0;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid var(--agent-line-strong);
+    border-radius: 6px;
+    background: #100c18;
+    color: var(--agent-ink);
+    box-shadow: inset 0 2px 3px #00000030, 0 1px #ffffff08;
+    font-family: inherit;
+    font-size: 14px;
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.agent-public-page .agt-field .agt-input { border-color: var(--agent-line-strong); background: #100c18; color: var(--agent-ink); }
+.agent-public-page .agt-input-wrap .agt-input { padding-right: 115px; }
+.agent-public-page .agt-input-wrap:has(.agt-password-toggle) .agt-input { padding-right: 52px; }
+.agent-public-page .agent-input-action .agent-input { padding-right: 13px; }
+.agent-public-page :is(.agt-input, .agent-input, .agent-select)::placeholder { color: var(--agent-faint); opacity: 1; }
+.agent-public-page :is(.agt-field .agt-input, .agent-input, .agent-select):focus {
+    border-color: var(--agent-primary);
+    outline: none;
+    box-shadow: inset 0 1px 2px #00000024, 0 0 0 3px #a78bfa26;
+}
+.agent-public-page :is(.agt-input, .agent-input, .agent-select)[aria-invalid="true"] { border-color: #fb7185; }
+.agent-public-page :is(.agt-input, .agent-input):-webkit-autofill { -webkit-text-fill-color: var(--agent-ink); box-shadow: inset 0 0 0 1000px #100c18; caret-color: var(--agent-ink); }
+.agent-public-page :is(.agt-input-btn, .agent-recovery-form .agent-btn-secondary, .agent-onboarding-form .agent-btn-secondary) {
+    border-color: var(--agent-line-strong);
+    border-radius: 6px;
+    color: var(--agent-primary);
+    background: var(--agent-surface-soft);
+    box-shadow: inset 0 1px #ffffff0b;
+}
+.agent-public-page :is(.agt-input-btn, .agent-recovery-form .agent-btn-secondary, .agent-onboarding-form .agent-btn-secondary):hover:not(:disabled) { color: var(--agent-primary-hover); background: #30223f; }
+.agent-public-page .agt-password-toggle { border-color: transparent; background: transparent; box-shadow: none; }
+.agent-public-page :is(.agt-submit, .agent-btn-primary, .agent-onboarding-panel .agent-btn-primary, .agent-recovery-form .agent-btn-primary) {
+    min-height: 46px;
+    border: 1px solid #9465ed;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #ffffff0a, transparent), #7c3aed;
+    color: #fff;
+    box-shadow: inset 0 1px #ffffff26, inset 0 -1px #00000018, 0 2px 0 #00000024;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.agent-public-page :is(.agt-submit, .agent-btn-primary, .agent-onboarding-panel .agent-btn-primary, .agent-recovery-form .agent-btn-primary):hover:not(:disabled) { background: #8b5cf6; border-color: #a78bfa; }
+.agent-public-page :is(.agt-submit, .agent-btn-primary):active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 3px #00000040; }
+.agent-public-page :is(button, a, input, select):focus-visible { outline: 2px solid var(--agent-primary); outline-offset: 3px; }
+.agent-public-page :is(.agt-submit, .agt-input-btn, .agent-btn):disabled { cursor: not-allowed; opacity: .6; }
+.agent-public-page :is(.agt-field-hint, .agt-login-switch, .agent-recovery-copy p, .agent-muted, .agent-check) { color: var(--agent-muted); }
+.agent-public-page :is(.agt-login-switch a, .agent-onboarding-panel-head > a, .agent-recovery-brand > a:last-child) { color: var(--agent-primary); font-weight: 500; }
+.agent-public-page :is(.agt-login-switch a, .agent-onboarding-panel-head > a, .agent-recovery-brand > a:last-child):hover { color: var(--agent-primary-hover); text-decoration: underline; text-underline-offset: 3px; }
+.agent-public-page .agt-error { color: #fecdd3; border-color: #7b3044; background: #321620; }
+.agent-public-page .agt-error.is-success { color: #bbf7d0; border-color: #347553; background: #153427; }
+.agent-public-page .agent-check input { accent-color: var(--agent-primary); }
+.agent-public-page .agent-recovery-scene::after { display: none; }
+.agent-public-page .agent-recovery-brand { margin-bottom: 0; }
+.agent-public-page .agent-recovery-copy { margin: 22px 0; }
+.agent-public-page .agent-recovery-copy h1 { margin-bottom: 7px; }
+.agent-public-page .agent-recovery-form { gap: 17px; }
+.agent-public-page .agent-onboarding { width: min(720px, 100%); padding: 0; overflow: visible; }
+.agent-public-page .agent-onboarding-visual { min-height: 122px; height: auto; padding: 24px 32px 20px; overflow: visible; color: var(--agent-ink); background: #140e1e; border-bottom: 1px solid var(--agent-line-strong); border-radius: 8px 8px 0 0; }
+.agent-public-page .agent-onboarding-visual::after { display: none; }
+.agent-public-page .agent-onboarding-brand { position: static; gap: 12px; }
+.agent-public-page .agent-onboarding-brand > a { color: var(--agent-ink); }
+.agent-public-page .agent-onboarding-heading { position: static; max-width: none; margin-top: 17px; transform: none; }
+.agent-public-page .agent-onboarding-heading h1 { margin: 0; color: var(--agent-ink); font-size: 24px; font-weight: 650; line-height: 1.4; }
+.agent-public-page .agent-onboarding-panel { padding: 26px 32px 32px; background: var(--agent-surface); border-radius: 0 0 8px 8px; color-scheme: dark; }
+.agent-public-page .agent-onboarding-panel-head { gap: 14px; margin-bottom: 22px; }
+.agent-public-page .agent-onboarding-panel-head h2 { margin: 0; font-size: 18px; }
+.agent-public-page .agent-onboarding-form { gap: 17px; }
+.agent-public-page .agent-onboarding-form .agent-grid-2 { align-items: start; gap: 16px; }
+.agent-public-page .agent-field { min-width: 0; }
+.agent-public-page .agent-input-action { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.agent-public-page .agent-input-action .agent-btn { min-height: 46px; white-space: nowrap; }
+.agent-public-page .agent-field-error { overflow-wrap: anywhere; }
+.agent-public-page .agent-code-input { letter-spacing: .12em; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .agent-public-page :is(.agt-login-box, .agent-recovery-card, .agent-onboarding-panel) { animation: relay-auth-enter 260ms ease-out both; }
+    @keyframes relay-auth-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 639px) {
+    .agent-public-page .agent-public-shell,
+    .agent-public-page .agent-public-shell:has(.agent-onboarding),
+    .agent-public-page .agent-public-shell:has(.agent-recovery-scene) { padding: 28px 12px; }
+    .agent-public-page :is(.agt-auth, .agent-recovery-scene) { padding: 12px; }
+    .agent-public-page :is(.agt-login-box, .agent-recovery-card) { padding: 22px 18px; }
+    .agent-public-page :is(.agt-input, .agent-input, .agent-select) { font-size: 16px; }
+    .agent-public-page .agent-onboarding-visual { min-height: 0; padding: 22px; }
+    .agent-public-page .agent-onboarding-panel { padding: 24px 22px 28px; }
+    .agent-public-page .agent-onboarding-form .agent-grid-2 { grid-template-columns: 1fr; gap: 17px; }
+    .agent-public-page .agent-recovery-brand { flex-wrap: wrap; gap: 14px; }
+    .agent-public-page .agent-recovery-brand > a:last-child { margin-left: auto; }
+}
+@media (max-width: 380px) {
+    .agent-public-page :is(.agt-auth, .agent-recovery-scene) { padding: 8px; }
+    .agent-public-page :is(.agt-login-box, .agent-recovery-card) { padding: 20px 14px; }
+    .agent-public-page .agent-onboarding-panel { padding-inline: 18px; }
+    .agent-public-page .agent-input-action { grid-template-columns: 1fr; }
+    .agent-public-page :is(.agt-turnstile, .agent-onboarding-turnstile) { margin-inline: -14px; transform: scale(.88); transform-origin: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .agent-public-page *, .agent-public-page *::before, .agent-public-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

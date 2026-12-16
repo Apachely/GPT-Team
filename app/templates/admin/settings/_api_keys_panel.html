@@ -1,0 +1,122 @@
+<div class="agent-admin-header settings-embedded-header">
+    <div>
+        <h1>API Keys</h1>
+        <p>选择外部程序的使用用途，其他限制可在高级设置中调整。</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-admin-open-form="#keyCreateForm">创建 API Key</button>
+</div>
+
+<section class="content-section workbench-panel api-key-guide">
+    <div class="agent-admin-section-heading"><div><h2>快速使用</h2><p>API Key 仅用于下方导入、任务查询和 Team 状态查询接口，请放在请求头 <code>X-Admin-API-Key</code> 中。密钥明文创建后只显示一次。</p></div></div>
+    <div class="api-key-guide-grid">
+        <div><span>1</span><strong>创建用途</strong><p>只导入选“Team 导入”；需要读取 Team 状态选“只读查询”或“导入与查询”。</p></div>
+        <div><span>2</span><strong>提交导入</strong><p><code>POST /api/v1/teams/import</code>，同时发送唯一的 <code>Idempotency-Key</code>。</p></div>
+        <div><span>3</span><strong>查询结果</strong><p>读取返回的 <code>task_id</code>，调用 <code>GET /api/v1/teams/import/{task_id}</code>。</p></div>
+        <div><span>4</span><strong>读取 Team 状态</strong><p><code>GET /api/v1/teams</code> 查询全部状态，或调用 <code>GET /api/v1/teams/{team_id}/status</code> 查询单个 Team。</p></div>
+    </div>
+    <details class="api-key-example"><summary>查看 AT 与 JSON 调用示例</summary><pre><code>$headers = @{
+  "X-Admin-API-Key" = $env:TEAM_ADMIN_API_KEY
+  "Idempotency-Key" = [guid]::NewGuid().ToString()
+}
+# 方式一：直接提交 AT 文本
+$task = Invoke-RestMethod -Method Post -Uri "https://team.gptshop.xyz/api/v1/teams/import" -Headers $headers -ContentType "text/plain" -Body "YOUR_ACCESS_TOKEN"
+
+# 方式二：提交完整 Team JSON；单个对象或数组均可；相同 account_id 会自动覆盖更新
+$teamJson = Get-Content ".\team.json" -Raw
+$headers["Idempotency-Key"] = [guid]::NewGuid().ToString()
+$task = Invoke-RestMethod -Method Post -Uri "https://team.gptshop.xyz/api/v1/teams/import" -Headers $headers -ContentType "application/json" -Body $teamJson
+
+# 也兼容显式 JSON 包装
+$body = @{ import_type = "single"; access_token = "YOUR_ACCESS_TOKEN" } | ConvertTo-Json
+$task = Invoke-RestMethod -Method Post -Uri "https://team.gptshop.xyz/api/v1/teams/import" -Headers $headers -ContentType "application/json" -Body $body
+Invoke-RestMethod -Method Get -Uri "https://team.gptshop.xyz/api/v1/teams/import/$($task.task_id)" -Headers @{ "X-Admin-API-Key" = $env:TEAM_ADMIN_API_KEY }</code></pre></details>
+<details class="api-key-example"><summary>查询 Team 状态</summary><pre><code>$readHeaders = @{ "X-Admin-API-Key" = $env:TEAM_ADMIN_API_KEY }
+# 查询全部 Team（可用 ?status=expired 筛选）
+$teams = Invoke-RestMethod -Method Get -Uri "https://team.gptshop.xyz/api/v1/teams?page=1&per_page=100" -Headers $readHeaders
+# 查询单个 Team
+$team = Invoke-RestMethod -Method Get -Uri "https://team.gptshop.xyz/api/v1/teams/15/status" -Headers $readHeaders
+# $team.team.status / $team.team.is_valid / $team.team.status_label</code></pre></details>
+</section>
+
+<section class="content-section workbench-panel">
+    <div class="table-container">
+        <table class="data-table">
+            <thead><tr><th>名称</th><th>归属会员</th><th>前缀</th><th>权限</th><th>IP 白名单</th><th>过期</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+            {% for key in api_keys|default([], true) %}
+                <tr>
+                    <td>{{ key.name }}</td><td>{{ key.agent_name }}</td><td><code>{{ key.prefix }}</code></td>
+                    <td>{{ key.scopes|join(', ') }}</td><td>{{ key.ip_allowlist|join(', ') or '不限' }}</td>
+                    <td>{{ key.expires_at|default('永久', true) }}</td><td>{{ '正常' if key.status == 'active' else '已撤销' if key.status == 'revoked' else key.status }}</td>
+                    <td><div class="agent-admin-actions">{% if key.status == 'active' %}<button type="button" class="btn btn-sm btn-secondary" data-admin-open-form="#keyRotate{{ key.id }}">轮换</button><button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/api-keys/{{ key.id }}/revoke" data-message="确定撤销该 API Key 吗？撤销后不可恢复。">撤销</button>{% else %}—{% endif %}</div></td>
+                </tr>
+            {% else %}<tr><td colspan="8">暂无有效 API Key。已撤销或已过期的密钥不会继续显示。</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="keyCreateForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal api-key-dialog" role="dialog" aria-modal="true" aria-labelledby="keyCreateTitle">
+        <div class="modal-header">
+            <div><h3 id="keyCreateTitle">创建 API Key</h3><p class="modal-subtitle">先选择用途，密钥创建后只显示一次。</p></div>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="keyCreateBody" class="agent-admin-form-grid api-key-form" method="post" action="/admin/api-keys" data-admin-form>
+                <div class="form-group agent-admin-wide"><label for="keyName">名称（可选）</label><input id="keyName" class="form-control" name="name" maxlength="24" placeholder="例如：自动导入"></div>
+                <div class="form-group agent-admin-wide"><label for="keyProfile">用途</label><select id="keyProfile" class="form-control" name="profile"><option value="import" selected>Team 导入</option><option value="read">只读查询</option><option value="full">导入与查询</option></select><p class="form-help" id="keyProfileHelp">只允许外部程序导入 Team，不包含查询权限。</p></div>
+                <details class="api-key-advanced agent-admin-wide">
+                    <summary>高级设置</summary>
+                    <div class="api-key-advanced-grid">
+                        <div class="form-group"><label for="keyAgent">归属会员（可选）</label><select id="keyAgent" class="form-control" name="agent_id"><option value="">默认管理员</option>{% for agent in agents|default([], true) %}<option value="{{ agent.id }}">{{ agent.display_name or agent.username }} (#{{ agent.id }})</option>{% endfor %}</select></div>
+                        <div class="form-group"><label for="keyExpires">过期时间（可选）</label><input id="keyExpires" class="form-control" name="expires_at" placeholder="留空表示永久"></div>
+                        <div class="form-group agent-admin-wide"><label for="keyIpAllowlist">IP 白名单（可选）</label><textarea id="keyIpAllowlist" class="form-control" name="ip_allowlist" rows="2" placeholder="留空表示不限制"></textarea></div>
+                    </div>
+                </details>
+            </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="keyCreateBody" class="btn btn-primary">创建并显示密钥</button></div>
+    </div>
+</div>
+
+{% for key in api_keys|default([], true) if key.status == 'active' %}
+<div id="keyRotate{{ key.id }}" class="modal-overlay" aria-hidden="true">
+    <div class="modal api-key-dialog" role="dialog" aria-modal="true" aria-labelledby="keyRotateTitle{{ key.id }}">
+        <div class="modal-header">
+            <div><h3 id="keyRotateTitle{{ key.id }}">轮换 {{ key.name }}</h3><p class="modal-subtitle">旧密钥会立即失效，并生成一把新密钥。</p></div>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="keyRotateBody{{ key.id }}" class="agent-admin-form-grid api-key-form" method="post" action="/admin/api-keys/{{ key.id }}/rotate" data-admin-form>
+                <div class="form-group agent-admin-wide"><label for="keyRotateProfile{{ key.id }}">用途</label><select id="keyRotateProfile{{ key.id }}" class="form-control" name="profile"><option value="import"{% if key.scopes == ['team.import'] %} selected{% endif %}>Team 导入</option><option value="read"{% if 'team.read' in key.scopes and 'team.import' not in key.scopes %} selected{% endif %}>只读查询</option><option value="full"{% if 'team.import' in key.scopes and 'team.read' in key.scopes %} selected{% endif %}>导入与查询</option></select></div>
+                <details class="api-key-advanced agent-admin-wide">
+                    <summary>高级设置</summary>
+                    <div class="api-key-advanced-grid">
+                        <div class="form-group"><label for="keyRotateExpires{{ key.id }}">新过期时间（可选）</label><input id="keyRotateExpires{{ key.id }}" class="form-control" name="expires_at" value="{{ key.expires_at|default('', true) }}" placeholder="留空表示永久"></div>
+                        <div class="form-group agent-admin-wide"><label for="keyRotateIp{{ key.id }}">IP 白名单（可选）</label><textarea id="keyRotateIp{{ key.id }}" class="form-control" name="ip_allowlist" rows="2">{{ key.ip_allowlist|join(',') }}</textarea></div>
+                        <label class="checkbox-label"><input type="hidden" name="revoke_old" value="false"><input type="checkbox" name="revoke_old" value="true" checked><span>同时撤销旧 Key</span></label>
+                    </div>
+                </details>
+            </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="keyRotateBody{{ key.id }}" class="btn btn-primary">轮换并显示新密钥</button></div>
+    </div>
+</div>
+{% endfor %}
+
+<script>
+(() => {
+    const profile = document.getElementById('keyProfile');
+    const help = document.getElementById('keyProfileHelp');
+    if (!profile || !help) return;
+    const copy = {
+        import: '只允许外部程序导入 Team，不包含查询权限。',
+        read: '只读查询 Team 状态，不允许导入或修改数据。',
+        full: '允许导入 Team，并读取 Team 状态。',
+    };
+    const update = () => { help.textContent = copy[profile.value] || copy.import; };
+    profile.addEventListener('change', update);
+    update();
+})();
+</script>

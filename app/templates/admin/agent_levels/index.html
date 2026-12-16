@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% set active_page = 'agents' %}
+{% from "admin/agents/_module.html" import navigation, stat_cards %}
+{% block title %}会员成长计划 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ navigation('levels') }}
+    <div class="agent-admin-header">
+        <div>
+            <h1>会员成长计划</h1>
+        </div>
+        <button type="button" class="btn btn-primary" data-admin-open-form="#levelCreateForm">新增成长权益</button>
+    </div>
+    {{ stat_cards(level_stats|default([{'label':'权益数','value':levels|length},{'label':'启用权益','value':levels|selectattr('enabled')|list|length}], true)) }}
+    <section class="content-section workbench-panel">
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>权益</th>
+                        <th>生效条件</th>
+                        <th>会员折扣比例<span class="sr-only">（历史名称：拿货价比例）</span></th>
+                        <th>状态</th>
+                        <th style="text-align:right;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for level in levels|default([], true) %}
+                    <tr>
+                        <td><strong>L{{ level.rank }} · {{ level.display_name|default(level.name, true) }}</strong>{% if level.rank == 0 %}<span class="status-badge status-active" style="margin-left:.4rem;">默认</span>{% endif %}</td>
+                        <td>{% if level.rank == 0 %}注册并审核通过后自动获得{% else %}成长值达到 {{ '%g'|format(level.consumption_threshold / 100) }}{% endif %}</td>
+                        <td>{{ '%g'|format(level.discount_bps / 100) }}%</td>
+                        <td><span class="status-badge status-{{ 'active' if level.enabled else 'disabled' }}">{{ '启用' if level.enabled else '停用' }}</span></td>
+                        <td>
+                            <div class="agent-admin-actions">
+                                <button type="button" class="btn btn-sm btn-secondary" data-admin-open-form="#levelEdit{{ level.id }}">{{ '编辑名称' if level.rank == 0 else '编辑权益' }}</button>
+                                {% if level.rank != 0 %}<button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/agent-levels/{{ level.id }}/delete" data-message="确定删除权益“{{ level.display_name|default(level.name, true) }}”吗？正在使用的权益无法删除。">删除</button>{% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5"><div class="empty-state"><p>暂无会员成长计划。</p></div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div id="levelCreateForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="levelCreateTitle">
+        <div class="modal-header">
+            <h3 id="levelCreateTitle">新增会员成长计划</h3>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="levelCreateFormBody" class="agent-admin-form-grid" method="post" action="/admin/agent-levels" data-admin-form>
+                <div class="form-group agent-admin-wide">
+                    <label>权益名称</label>
+                    <input class="form-control" name="name" required maxlength="64" placeholder="例如：高频采购权益">
+                </div>
+                <div class="form-group">
+                    <label>成长值门槛</label>
+                    <input class="form-control" name="consumption_threshold_yuan" type="number" min="0.01" step="0.01" required placeholder="例如：3000">
+                </div>
+                <div class="form-group">
+                    <label>会员折扣比例（%）<span class="sr-only">（历史名称：拿货价比例（%））</span></label>
+                    <input class="form-control" name="discount_percent" type="number" min="0.01" max="100" step="0.01" value="100" required>
+                    <p class="form-help">100% 为原价，90% 即九折拿货。</p>
+                </div>
+                <label class="checkbox-label">
+                    <input type="hidden" name="enabled" value="false">
+                    <input type="checkbox" name="enabled" value="true" checked>
+                    <span>创建后立即启用</span>
+                </label>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-admin-close-form>取消</button>
+            <button type="submit" form="levelCreateFormBody" class="btn btn-primary">保存权益</button>
+        </div>
+    </div>
+</div>
+
+{% for level in levels|default([], true) %}
+<div id="levelEdit{{ level.id }}" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="levelEditTitle{{ level.id }}">
+        <div class="modal-header">
+            <h3 id="levelEditTitle{{ level.id }}">编辑权益 {{ level.display_name|default(level.name, true) }}</h3>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="levelEditBody{{ level.id }}" class="agent-admin-form-grid" method="post" action="/admin/agent-levels/{{ level.id }}" data-admin-form>
+                <div class="form-group agent-admin-wide">
+                    <label>权益名称</label>
+                    <input class="form-control" name="name" maxlength="64" value="{{ level.name }}" required>
+                </div>
+                {% if level.rank != 0 %}<div class="form-group">
+                    <label>成长值门槛</label>
+                    <input class="form-control" name="consumption_threshold_yuan" type="number" min="0.01" step="0.01" value="{{ '%g'|format(level.consumption_threshold / 100) }}" required>
+                </div>
+                <div class="form-group">
+                    <label>会员折扣比例（%）<span class="sr-only">（历史名称：拿货价比例（%））</span></label>
+                    <input class="form-control" name="discount_percent" type="number" min="0.01" max="100" step="0.01" value="{{ '%g'|format(level.discount_bps / 100) }}" required>
+                    <p class="form-help">100% 为原价，90% 即九折拿货。</p>
+                </div>
+                <label class="checkbox-label">
+                    <input type="hidden" name="enabled" value="false">
+                    <input type="checkbox" name="enabled" value="true" {% if level.enabled %}checked{% endif %}>
+                    <span>启用此权益</span>
+                </label>{% endif %}
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-admin-close-form>取消</button>
+            <button type="submit" form="levelEditBody{{ level.id }}" class="btn btn-primary">保存权益</button>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

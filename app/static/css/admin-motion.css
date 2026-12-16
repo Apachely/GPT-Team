@@ -1,0 +1,74 @@
+/* Shared feedback without dimming, hiding, or blocking the current page. */
+body.admin-theme {
+    --motion-press: 100ms;
+    --motion-enter: 180ms;
+    --motion-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+body.admin-theme :is(.btn, .json-tab, .json-row-link, .menu-item > a, .settings-nav-pill,
+    .agent-admin-subnav a, .modal-tab-btn, .navbar-avatar-btn, .mobile-menu-toggle,
+    .modal-close, .pagination a) {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+        box-shadow 160ms ease, transform var(--motion-press) var(--motion-ease);
+}
+
+body.admin-theme :is(.btn, .json-tab, .json-row-link, .menu-item > a, .settings-nav-pill,
+    .agent-admin-subnav a, .modal-tab-btn, .navbar-avatar-btn, .mobile-menu-toggle,
+    .modal-close, .pagination a):active:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {
+    transform: translateY(1px) scale(.98);
+}
+
+body.admin-theme :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+}
+
+body.admin-theme :is(.json-table, .data-table) tbody :is(tr, td) {
+    transition: background-color 140ms ease;
+}
+
+body.admin-theme .settings-panel.active,
+body.admin-theme .modal-tab-content.active {
+    animation: admin-panel-enter var(--motion-enter) var(--motion-ease);
+}
+
+body.admin-theme .modal-overlay {
+    transition: opacity 180ms ease, visibility 180ms ease;
+}
+
+body.admin-theme .modal-overlay .modal {
+    transition: transform 220ms var(--motion-ease);
+}
+
+html.admin-navigation-pending::before {
+    content: "";
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 30000;
+    width: 35%;
+    height: 2px;
+    background: #2563eb;
+    pointer-events: none;
+    animation: admin-navigation-progress 1s ease-in-out infinite;
+}
+
+@keyframes admin-navigation-progress {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(290%); }
+}
+
+@keyframes admin-panel-enter {
+    from { opacity: .75; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.admin-theme *, body.admin-theme *::before, body.admin-theme *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+    }
+    html.admin-navigation-pending::before { animation: none; width: 100%; }
+    body.admin-theme :is(button, a):active { transform: none !important; }
+}

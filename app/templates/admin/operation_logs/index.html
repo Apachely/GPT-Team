@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}操作记录 - 运营平台{% endblock %}
+
+{% set filter_values = filters|default({}, true) %}
+{% set has_server_collection = items is defined or logs is defined %}
+{% set log_items = items|default(logs|default([], true), true) %}
+{% set pager = pagination|default(none) %}
+
+{% block content %}
+<div class="team-dashboard-page operation-logs-page" data-operation-log-server-list="{{ 'true' if has_server_collection else 'false' }}">
+    <div class="workbench-panel">
+        <div class="content-section workbench-toolbar operation-log-toolbar">
+            <form method="get" action="/admin/operation-logs" class="operation-log-filter-form" aria-label="操作日志筛选">
+                <label class="operation-filter-date" title="开始日期">
+                    <span>开始</span>
+                    <input type="date" name="start_date" value="{{ filter_values['start_date']|default('') }}" aria-label="开始日期" class="form-control">
+                </label>
+                <label class="operation-filter-date" title="结束日期">
+                    <span>结束</span>
+                    <input type="date" name="end_date" value="{{ filter_values['end_date']|default('') }}" aria-label="结束日期" class="form-control">
+                </label>
+
+                {% set selected_actor_type = filter_values['actor_type']|default('') %}
+                <select name="actor_type" class="form-control" aria-label="操作人" title="操作人">
+                    <option value="">全部操作人</option>
+                    <option value="admin" {% if selected_actor_type == 'admin' %}selected{% endif %}>管理员</option>
+                    <option value="api_client" {% if selected_actor_type == 'api_client' %}selected{% endif %}>API 调用方</option>
+                </select>
+
+                {% set selected_category = filter_values['category']|default('') %}
+                <select name="category" class="form-control" aria-label="业务类型" title="业务类型">
+                    <option value="">全部业务</option>
+                    {% for category_value, category_label in [('team', 'Team 管理'), ('member', '成员管理'), ('code', '兑换码'), ('redemption', '使用记录'), ('settings', '系统设置'), ('authentication', '登录与安全'), ('sensitive_read', '导出与查看')] %}
+                    <option value="{{ category_value }}" {% if selected_category == category_value %}selected{% endif %}>{{ category_label }}</option>
+                    {% endfor %}
+                </select>
+
+                {% set selected_result = filter_values['result']|default('') %}
+                <select name="result" class="form-control" aria-label="执行结果" title="执行结果">
+                    <option value="">执行结果</option>
+                    {% set result_options = [('success', '成功'), ('failure', '失败'), ('partial', '部分成功'), ('denied', '已拒绝'), ('error', '异常'), ('warning', '警告'), ('noop', '无变更'), ('aborted', '已中止')] %}
+                    {% if selected_result and selected_result not in result_options|map(attribute=0)|list %}
+                    <option value="{{ selected_result }}" selected>{{ selected_result }}</option>
+                    {% endif %}
+                    {% for result_value, result_label in result_options %}
+                    <option value="{{ result_value }}" {% if selected_result == result_value %}selected{% endif %}>{{ result_label }}</option>
+                    {% endfor %}
+                </select>
+
+                {% set selected_per_page = (pager.per_page if pager and pager.per_page is defined else filter_values['per_page']|default(20, true))|int %}
+                <select name="per_page" class="form-control" aria-label="每页条数" title="每页条数">
+                    {% for page_size in [20, 50, 100] %}
+                    <option value="{{ page_size }}" {% if selected_per_page == page_size %}selected{% endif %}>每页 {{ page_size }} 条</option>
+                    {% endfor %}
+                </select>
+
+                <input type="search" name="keyword" value="{{ filter_values['keyword']|default('') }}" placeholder="搜索任务或邮箱" aria-label="任务或邮箱关键词" class="form-control operation-filter-wide">
+                <label class="operation-system-toggle">
+                    <input type="checkbox" name="include_system" value="true" {% if filter_values['include_system'] %}checked{% endif %}>
+                    <span>显示系统自动任务</span>
+                </label>
+
+                <div class="operation-filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="search" aria-hidden="true"></i>
+                        <span>筛选</span>
+                    </button>
+                    <a href="/admin/operation-logs" class="btn btn-secondary">
+                        <i data-lucide="rotate-ccw" aria-hidden="true"></i>
+                        <span>重置</span>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <div class="content-section workbench-table-card operation-log-table-card">
+            <div class="table-section-head operation-log-table-head">
+                <div class="table-section-copy">
+                    <h3>操作记录</h3>
+                </div>
+                <span id="operationLogCount" class="operation-log-count" {% if not pager %}hidden{% endif %}>{% if pager %}共 {{ pager.total|default(pager.total_items|default(log_items|length)) }} 条{% endif %}</span>
+            </div>
+
+            {% if log_items or not has_server_collection %}
+            {% if not has_server_collection %}
+            <div id="operationLogListFeedback" class="operation-list-feedback is-loading" role="status" aria-live="polite">正在加载操作日志…</div>
+            {% endif %}
+            <div id="operationLogTableContainer" class="table-container operation-log-table-container" {% if not log_items %}hidden{% endif %}>
+                <table class="data-table operation-log-table">
+                    <thead>
+                        <tr>
+                            <th>时间</th>
+                            <th>任务</th>
+                            <th>操作人</th>
+                        </tr>
+                    </thead>
+                    <tbody id="operationLogTableBody">
+                        {% for log in log_items %}
+                        {% set occurred_at = log.created_at|default(log.timestamp|default(log.occurred_at|default(log.time|default(none)))) %}
+                        {% set actor_name = log.actor_label|default(log.actor_name|default('管理员'), true) %}
+                        {% set action_name = log.action_label|default('业务任务', true) %}
+                        {% set task_target = log.target_label|default(log.target_display|default('', true), true) %}
+                        {% set task_text = action_name %}
+                        {% if task_target and task_target not in ['兑换码', '兑换记录', '工作区成员', 'Team 账号'] %}
+                            {% set task_text = action_name ~ ' · ' ~ task_target %}
+                        {% endif %}
+                        {% set actor_text = log.actor_display|default(log.actor_label, true) %}
+                        <tr>
+                            <td data-label="时间"><time datetime="{{ occurred_at or '' }}">{{ occurred_at|format_datetime if occurred_at else '-' }}</time></td>
+                            <td data-label="任务">
+                                <div class="operation-cell-stack">
+                                    <strong title="{{ task_text }}">{{ task_text }}</strong>
+                                    {% if log.message and log.message not in ['操作成功', '系统任务完成'] %}<small class="operation-log-summary" title="{{ log.message }}">{{ log.message }}</small>{% endif %}
+                                    {% if log.operation_summary %}<small class="operation-log-summary" title="{{ log.operation_summary }}">{{ log.operation_summary }}</small>{% endif %}
+                                    {% if log.denial_summary %}<small class="operation-denial-summary" title="{{ log.denial_summary }}">{{ log.denial_summary }}</small>{% endif %}
+                                </div>
+                            </td>
+                            <td data-label="操作人"><span class="operation-actor-pill">{{ actor_text }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if pager %}
+                {% set current_page = pager.current_page|default(pager.page|default(1))|int %}
+                {% set total_pages = pager.total_pages|default(pager.pages|default(1))|int %}
+                {% set total_count = pager.total|default(pager.total_items|default(log_items|length)) %}
+                {% set query_params = [] %}
+                {% for key in ['start_date', 'end_date', 'action', 'actor_type', 'actor_id', 'category', 'result', 'source', 'target_type', 'target_id', 'request_id', 'http_status', 'ip', 'method', 'path', 'keyword'] %}
+                    {% if filter_values[key]|default('') %}{% set _ = query_params.append(key + '=' + filter_values[key]|string|urlencode) %}{% endif %}
+                {% endfor %}
+                {% if filter_values['include_system'] %}{% set _ = query_params.append('include_system=true') %}{% endif %}
+                {% set _ = query_params.append('per_page=' + selected_per_page|string) %}
+                {% set base_query = '&' + query_params|join('&') %}
+                <nav class="pagination operation-log-pagination" aria-label="操作日志分页">
+                    <span class="pagination-summary">第 {{ current_page }} / {{ total_pages if total_pages > 0 else 1 }} 页 · 共 {{ total_count }} 条</span>
+                    {% if total_pages > 1 %}
+                    <div class="pagination-controls">
+                        {% if current_page > 1 %}
+                        <a href="?page=1{{ base_query }}" class="btn btn-sm btn-secondary" title="首页" aria-label="首页"><i data-lucide="chevrons-left" aria-hidden="true"></i></a>
+                        <a href="?page={{ current_page - 1 }}{{ base_query }}" class="btn btn-sm btn-secondary" title="上一页" aria-label="上一页"><i data-lucide="chevron-left" aria-hidden="true"></i></a>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-label="已在首页"><i data-lucide="chevrons-left" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-label="无上一页"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+                        {% endif %}
+
+                        <span class="operation-page-indicator">{{ current_page }} / {{ total_pages }}</span>
+
+                        {% if current_page < total_pages %}
+                        <a href="?page={{ current_page + 1 }}{{ base_query }}" class="btn btn-sm btn-secondary" title="下一页" aria-label="下一页"><i data-lucide="chevron-right" aria-hidden="true"></i></a>
+                        <a href="?page={{ total_pages }}{{ base_query }}" class="btn btn-sm btn-secondary" title="末页" aria-label="末页"><i data-lucide="chevrons-right" aria-hidden="true"></i></a>
+                        {% else %}
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-label="无下一页"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-secondary" disabled aria-label="已在末页"><i data-lucide="chevrons-right" aria-hidden="true"></i></button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </nav>
+            {% endif %}
+            {% if not has_server_collection %}
+            <nav id="operationLogApiPagination" class="pagination operation-log-pagination" aria-label="操作日志分页" hidden></nav>
+            <div id="operationLogApiEmpty" class="workbench-empty-state" hidden>
+                <div class="empty-state">
+                    <span class="empty-icon"><i data-lucide="scroll-text" aria-hidden="true"></i></span>
+                    <p>没有符合条件的操作日志。</p>
+                    <a href="/admin/operation-logs" class="btn btn-sm btn-secondary">清除筛选</a>
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <div class="workbench-empty-state">
+                <div class="empty-state">
+                    <span class="empty-icon"><i data-lucide="scroll-text" aria-hidden="true"></i></span>
+                    <p>没有符合条件的操作日志。</p>
+                    <a href="/admin/operation-logs" class="btn btn-sm btn-secondary">清除筛选</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,47 @@
+<div class="agent-admin-header settings-embedded-header">
+    <div><h1>邮件系统</h1><p>内置注册、登录和重置密码邮件模板，验证码为 6 位字母数字组合。</p></div>
+</div>
+
+<section class="content-section workbench-panel smtp-panel">
+    <form id="smtpForm" autocomplete="off">
+        <div class="smtp-section-heading">
+            <div>
+                <h2 class="smtp-section-title">SMTP 连接</h2>
+                <p class="smtp-section-copy">先填写邮件服务商提供的服务器和登录信息，再保存并测试连通性。</p>
+            </div>
+            <span class="smtp-connection-status" id="smtpConnectionStatus" role="status" aria-live="polite"></span>
+        </div>
+        <div class="smtp-form-grid smtp-basic-grid">
+            <div class="form-group"><label for="smtpHost">SMTP 服务器</label><input id="smtpHost" name="smtp_host" class="form-control" value="{{ smtp_config.smtp_host|default('', true) }}" maxlength="255" placeholder="smtp.example.com" required></div>
+            <div class="form-group"><label for="smtpPort">端口</label><input id="smtpPort" name="smtp_port" type="number" class="form-control" value="{{ smtp_config.smtp_port|default(587, true) }}" min="1" max="65535" required></div>
+            <div class="form-group"><label for="smtpUsername">登录用户名</label><input id="smtpUsername" name="smtp_username" class="form-control" value="{{ smtp_config.smtp_username|default('', true) }}" maxlength="255" autocomplete="username" placeholder="通常是完整邮箱地址"></div>
+            <div class="form-group"><label for="smtpPassword">登录密码</label><div class="smtp-secret-row"><input id="smtpPassword" name="password" type="password" class="form-control" maxlength="4096" autocomplete="new-password" placeholder="留空表示保持原密码"></div><span class="smtp-status" id="passwordStatus">当前状态：{% if smtp_config.password_configured %}<strong>已配置</strong>{% else %}未配置{% endif %}</span></div>
+            <div class="form-group"><label for="smtpFromEmail">发件邮箱</label><input id="smtpFromEmail" name="smtp_from_email" type="email" class="form-control" value="{{ smtp_config.smtp_from_email|default('', true) }}" maxlength="320" placeholder="mailer@example.com" required></div>
+            <div class="form-group"><label for="smtpFromName">发件人名称</label><input id="smtpFromName" name="smtp_from_name" class="form-control" value="{{ smtp_config.smtp_from_name|default('', true) }}" maxlength="255" placeholder="{{ site_name|default('系统名称', true) }}"></div>
+            <div class="form-group smtp-security-field"><label for="smtpSecurityMode">加密方式</label><select id="smtpSecurityMode" class="form-control"><option value="starttls" {% if smtp_config.smtp_starttls %}selected{% endif %}>STARTTLS（推荐，通常端口 587）</option><option value="ssl" {% if smtp_config.smtp_tls and not smtp_config.smtp_starttls %}selected{% endif %}>SSL / SMTPS（通常端口 465）</option><option value="plain" {% if not smtp_config.smtp_tls and not smtp_config.smtp_starttls %}selected{% endif %}>无加密（仅限内网）</option></select><p class="form-help">不确定时优先选择 STARTTLS。</p></div>
+        </div>
+
+        <input id="smtpTls" name="smtp_tls" type="checkbox" hidden {% if smtp_config.smtp_tls %}checked{% endif %}>
+        <input id="smtpStarttls" name="smtp_starttls" type="checkbox" hidden {% if smtp_config.smtp_starttls %}checked{% endif %}>
+
+        <details class="smtp-advanced">
+            <summary><span>验证码策略</span><small>有效期、频率和尝试次数</small></summary>
+            <div class="smtp-form-grid">
+                <div class="form-group"><label for="verificationTtl">验证码有效期（秒）</label><input id="verificationTtl" name="verification_code_ttl_seconds" type="number" class="form-control" value="{{ smtp_config.verification_code_ttl_seconds }}" min="1" max="86400" required></div>
+                <div class="form-group"><label for="verificationInterval">同一邮箱发码间隔（秒）</label><input id="verificationInterval" name="verification_send_interval_seconds" type="number" class="form-control" value="{{ smtp_config.verification_send_interval_seconds }}" min="0" max="86400" required></div>
+                <div class="form-group"><label for="verificationDaily">每个邮箱每日发码上限</label><input id="verificationDaily" name="verification_daily_limit" type="number" class="form-control" value="{{ smtp_config.verification_daily_limit }}" min="1" max="100000" required></div>
+                <div class="form-group"><label for="verificationAttempts">验证码最大尝试次数</label><input id="verificationAttempts" name="verification_max_attempts" type="number" class="form-control" value="{{ smtp_config.verification_max_attempts }}" min="1" max="1000" required></div>
+            </div>
+        </details>
+
+        <div class="smtp-actions"><span class="form-help">密码留空不会改变已保存密码。</span><div class="smtp-action-buttons"><button type="button" class="btn btn-secondary" id="clearPasswordBtn">清除密码</button><button type="button" class="btn btn-secondary" id="testSmtpConnectionBtn">测试连通性</button><button type="submit" class="btn btn-primary" id="saveSmtpBtn">保存 SMTP 配置</button></div></div>
+    </form>
+</section>
+
+<section class="content-section workbench-panel smtp-panel smtp-send-test-panel">
+    <details class="smtp-advanced smtp-send-test">
+        <summary><span>发送测试邮件</span><small>向指定收件地址实际发一封邮件</small></summary>
+        <p class="smtp-section-copy">仅在连通性测试通过后使用。此操作会向收件地址发送真实邮件。</p>
+        <form id="smtpTestForm" class="smtp-test-form" autocomplete="off"><div class="form-group"><label for="testRecipient">测试收件地址</label><input id="testRecipient" name="recipient" type="email" class="form-control" maxlength="320" required placeholder="your-email@example.com"></div><button type="submit" class="btn btn-primary" id="testSmtpBtn">发送测试邮件</button></form>
+    </details>
+</section>

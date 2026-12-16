@@ -1,0 +1,85 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Production data and local runtime files
+/data/
+/app/data/
+/app.app/
+/app/app/
+/app.bak*/
+/.runtime/
+/.codex/
+/.codex-*/
+/work/
+/outputs/
+node_modules/
+node_modules.copied/
+/frontend/.vite/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3-shm
+*.sqlite3-wal
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+nul
+
+# Local settings
+.claude/settings.local.json
+.zcf/
+
+# Temporary files
+*.tmp
+*.bak
+
+# Environment variables
+.env
+.env.*
+!.env.example

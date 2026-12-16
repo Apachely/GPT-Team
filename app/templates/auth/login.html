@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}管理员登录 - {{ site_name or '运营平台' }}{% endblock %}
+
+{% block extra_css %}
+<style>
+/* 管理员登录：深色星云 + 玻璃卡片 + 5 秒安全盾 */
+:root{color-scheme:dark}
+.login-shell{min-height:100vh;display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(1200px 800px at 20% 10%,#12263f 0%,#0a1424 45%,#050b14 100%)}
+.login-shell::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(2px 2px at 15% 25%,rgba(120,220,255,.55) 50%,transparent 52%),
+  radial-gradient(2px 2px at 70% 15%,rgba(120,220,255,.4) 50%,transparent 52%),
+  radial-gradient(1.5px 1.5px at 40% 65%,rgba(180,255,255,.45) 50%,transparent 52%),
+  radial-gradient(1.5px 1.5px at 85% 70%,rgba(120,220,255,.35) 50%,transparent 52%),
+  radial-gradient(2px 2px at 55% 45%,rgba(180,255,255,.3) 50%,transparent 52%),
+  radial-gradient(1.5px 1.5px at 90% 35%,rgba(120,220,255,.4) 50%,transparent 52%),
+  radial-gradient(1.5px 1.5px at 25% 85%,rgba(180,255,255,.35) 50%,transparent 52%);
+  opacity:.7;pointer-events:none}
+.login-shell::after{content:"";position:absolute;width:520px;height:520px;border-radius:50%;filter:blur(90px);opacity:.35;pointer-events:none;
+  background:conic-gradient(from 120deg,#2a7fff,#1ad0ff,#7a5cff,#2a7fff);animation:adm-orbit 16s linear infinite}
+@keyframes adm-orbit{to{transform:rotate(360deg)}}
+.login-card-wrap{position:relative;z-index:2;width:min(420px,92vw)}
+.login-card{background:linear-gradient(160deg,rgba(18,38,63,.92),rgba(10,20,36,.94));border:1px solid rgba(105,211,255,.22);border-radius:22px;padding:36px 34px 30px;box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px)}
+.login-kicker{display:flex;align-items:center;gap:8px;font:600 11px/1 "JetBrains Mono",monospace;letter-spacing:.22em;color:#69d3ff;margin-bottom:14px}
+.login-kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:#37e0a8;box-shadow:0 0 12px #37e0a8}
+.login-card h1{font-size:26px;margin:0 0 6px;color:#eaf7ff;letter-spacing:.02em}
+.login-card .login-sub{color:#8aa6c0;font-size:13px;margin:0 0 24px}
+.login-field{margin-bottom:16px}
+.login-field label{display:block;font-size:12.5px;color:#b8d2e8;margin-bottom:7px;font-weight:600;letter-spacing:.03em}
+.login-field .login-input{width:100%;box-sizing:border-box;background:rgba(5,18,35,.75);border:1px solid rgba(105,211,255,.25);border-radius:12px;padding:12px 14px;color:#eaf7ff;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.login-field .login-input:focus{border-color:#69d3ff;box-shadow:0 0 0 3px rgba(105,211,255,.18)}
+.login-pw-wrap{position:relative}
+.login-pw-wrap .login-input{padding-right:64px}
+.login-pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:rgba(105,211,255,.1);border:1px solid rgba(105,211,255,.25);color:#b8d2e8;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;transition:background .2s}
+.login-pw-toggle:hover{background:rgba(105,211,255,.22);color:#eaf7ff}
+.login-meta{display:flex;justify-content:flex-end;margin:2px 0 18px}
+.login-meta a{color:#7fa8c8;font-size:12.5px;text-decoration:none;transition:color .2s}
+.login-meta a:hover{color:#69d3ff}
+.login-error{display:none;align-items:flex-start;gap:8px;background:rgba(255,82,99,.12);border:1px solid rgba(255,82,99,.4);color:#ffb4bd;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+.login-error.show{display:flex}
+.login-submit{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;letter-spacing:.04em;cursor:pointer;color:#06121f;background:linear-gradient(135deg,#65def0,#7198ff);box-shadow:0 10px 26px rgba(77,179,255,.32);transition:transform .15s,box-shadow .15s,filter .15s}
+.login-submit:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 14px 30px rgba(77,179,255,.4)}
+ .login-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.login-spinner{display:none;width:16px;height:16px;border:2px solid rgba(6,18,31,.35);border-top-color:#06121f;border-radius:50%;animation:adm-spin .7s linear infinite;vertical-align:-3px;margin-right:8px}
+.login-submit.loading .login-spinner{display:inline-block}
+.login-turnstile{display:flex;justify-content:center;margin:4px 0 16px;min-height:65px}
+@keyframes adm-spin{to{transform:rotate(360deg)}}
+.login-foot{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:22px;color:#5d7a94;font-size:12px}
+.login-foot svg{width:14px;height:14px;color:#37e0a8}
+.login-live-dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:#40d9bf;box-shadow:0 0 0 0 rgba(64,217,191,.5);animation:login-live-pulse 1.6s ease-out infinite}
+@keyframes login-live-pulse{0%{box-shadow:0 0 0 0 rgba(64,217,191,.5)}70%{box-shadow:0 0 0 7px rgba(64,217,191,0)}100%{box-shadow:0 0 0 0 rgba(64,217,191,0)}}
+/* Grid Scan inspired background: a quiet perspective grid with one moving scan band. */
+.login-shell{background:#070b12}
+.login-shell::before,.login-shell::after{display:none}
+.login-grid-scan{position:absolute;inset:0;overflow:hidden;background:#070b12}
+.login-grid-scan canvas{display:block;width:100%;height:100%}
+.login-grid-scan::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,11,18,.05),rgba(7,11,18,.2) 70%,rgba(7,11,18,.68));}
+.login-card-wrap{z-index:3}
+.login-card{background:rgba(10,18,31,.9);border-color:rgba(104,153,232,.3);box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(12px)}
+.login-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid rgba(148,181,229,.18)}
+.login-brand img{width:36px;height:36px;object-fit:contain;border-radius:8px;background:#13233b;padding:5px;box-sizing:border-box}
+.login-brand strong{display:block;color:#eaf7ff;font-size:14px;line-height:1.2}.login-brand span{display:block;color:#8aa6c0;font-size:11px;margin-top:4px}.login-brand-status{margin-left:auto!important;color:#69d3ff!important;font-size:10px!important;font-weight:800!important;letter-spacing:.08em}
+.login-kicker{color:#8bb7ff}
+.login-kicker::before{background:#40d9bf;box-shadow:0 0 12px #40d9bf}
+.login-submit{background:#2563eb;color:#fff}
+.login-submit:hover{filter:none;background:#1d4ed8}
+@media (prefers-reduced-motion: reduce){.login-grid-scan canvas{opacity:.7}.login-spinner{animation:none}}
+/* Corporate Clean final pass: the form remains the primary surface, the grid stays quiet. */
+.login-shell{background:#f8fafc;color:#111827}
+.login-grid-scan{background:#f8fafc;opacity:.82}
+.login-grid-scan::after{background:linear-gradient(180deg,rgba(248,250,252,.12),rgba(248,250,252,.36) 70%,rgba(248,250,252,.72))}
+.login-card-wrap{width:min(440px,calc(100vw - 32px))}
+.login-kicker{color:#64748b;font-family:inherit;letter-spacing:.04em;font-weight:700}
+.login-kicker::before{background:#2563eb;box-shadow:none}
+.login-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:32px;box-shadow:0 1px 3px rgba(15,23,42,.08);backdrop-filter:none}
+.login-brand{border-bottom:1px solid #eef2f7}
+.login-brand img{background:#eff6ff}.login-brand strong{color:#111827}.login-brand span{color:#64748b}.login-brand-status{display:none!important}
+.login-card h1{color:#111827;font-size:28px;letter-spacing:0}.login-card .login-sub{color:#64748b}
+.login-field label{color:#374151;letter-spacing:0}
+.login-field .login-input{background:#f9fafb;border:1px solid #d1d5db;border-radius:8px;color:#111827;transition:border-color .15s ease,box-shadow .15s ease}
+.login-field .login-input:focus{border-color:#2563eb;box-shadow:0 0 0 2px #fff,0 0 0 4px #3b82f6}
+.login-pw-toggle{background:#fff;border:1px solid #d1d5db;color:#374151;border-radius:8px;transition:transform .15s ease,background .15s ease,box-shadow .15s ease}
+.login-pw-toggle:hover{background:#eff6ff;color:#1d4ed8;transform:translateY(-1px);box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.login-pw-toggle:active{transform:scale(.98)}.login-pw-toggle:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+.login-meta a{color:#2563eb}.login-error{background:#fff1f2;border-color:#fecdd3;color:#b42318}
+.login-submit{border-radius:8px;background:#2563eb;color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.16);transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.login-submit:hover{background:#1d4ed8;transform:translateY(-2px);box-shadow:0 4px 9px rgba(15,23,42,.14)}
+.login-submit:active{transform:scale(.98)}.login-submit:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+.login-foot{color:#64748b}.login-live-dot{background:#10b981;box-shadow:0 0 0 0 rgba(16,185,129,.4)}
+@media (max-width:520px){.login-card{padding:28px 22px}.login-card h1{font-size:25px}.login-brand{margin-bottom:20px}}
+/* Grid Scan reference pass: keep the public background in its original dark tunnel language. */
+.login-shell{background:#0b0710;color:#f8fafc}
+.login-grid-scan{background:#0b0710;opacity:1}
+.login-grid-scan::after{background:radial-gradient(ellipse at center,transparent 36%,rgba(11,7,16,.48) 100%);}
+.login-card{position:relative;isolation:isolate;overflow:hidden;background:transparent;border:0;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 24px rgba(59,130,246,.12);backdrop-filter:blur(8px)}
+.login-card::before{content:"";position:absolute;inset:-65%;z-index:0;pointer-events:none;background:conic-gradient(from 0deg,rgba(59,130,246,.3) 0 71%,rgba(96,165,250,.82) 77%,#cffafe 81%,#fff 83%,rgba(34,211,238,.88) 86%,rgba(59,130,246,.3) 92% 100%);animation:login-border-flow 3.8s linear infinite}
+.login-card::after{content:"";position:absolute;inset:1px;z-index:1;pointer-events:none;border-radius:11px;background:rgba(14,10,20,.96);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.login-card > *{position:relative;z-index:2}
+@keyframes login-border-flow{to{transform:rotate(360deg)}}
+.login-kicker{color:#60a5fa}.login-kicker::before{background:#3b82f6;box-shadow:0 0 12px rgba(59,130,246,.72)}
+.login-brand{border-bottom-color:rgba(96,165,250,.16)}.login-brand img{background:#111d34}.login-brand strong{color:#f8fafc}.login-brand span{color:#a5b4c7}
+.login-card h1{color:#f8fafc}.login-card .login-sub{color:#a99daf}.login-field label{color:#d9d0dc}
+.login-field .login-input{background:#0f172a;border-color:#334155;color:#f8fafc}.login-field .login-input:focus{border-color:#60a5fa;box-shadow:0 0 0 2px #0e0a14,0 0 0 4px rgba(59,130,246,.72)}
+.login-pw-toggle{background:#16243b;border-color:#334155;color:#dbeafe}.login-pw-toggle:hover{background:#203452;color:#bfdbfe}.login-pw-toggle:focus-visible{outline-color:#60a5fa}
+.login-meta a{color:#60a5fa}.login-submit{background:#fff;color:#16101b;box-shadow:0 1px 3px rgba(0,0,0,.28)}.login-submit:hover{background:#eff6ff;color:#16101b}.login-submit:focus-visible{outline-color:#60a5fa}
+.login-foot{color:#8c7b92}.login-live-dot{background:#40d9bf;box-shadow:0 0 0 0 rgba(64,217,191,.5)}
+@media (prefers-reduced-motion:reduce){.login-card::before{animation:none;transform:rotate(24deg)}}
+</style>
+{% endblock %}
+
+{% block auth_content %}
+<div class="login-shell">
+    <div class="login-grid-scan" aria-hidden="true"><canvas id="gridScanCanvas"></canvas></div>
+    <div class="login-card-wrap">
+        <div class="login-kicker">安全控制台 · 在线</div>
+        <div class="login-card">
+            <h1 style="text-align:center">管理员登录</h1>
+            <p class="login-sub" style="text-align:center">使用管理员账号密码进入运营控制台</p>
+            <form id="loginForm" novalidate>
+                <div class="login-field">
+                    <label for="identifier">管理员邮箱 / 用户名</label>
+            <input type="text" id="identifier" class="login-input" placeholder="请输入管理员邮箱" autocomplete="username" required>
+                </div>
+                <div class="login-field">
+                    <label for="password">管理员密码</label>
+                    <div class="login-pw-wrap">
+                        <input type="password" id="password" class="login-input" autocomplete="current-password" required>
+                        <button type="button" class="login-pw-toggle" id="togglePassword" aria-label="显示密码" aria-pressed="false">显示</button>
+                    </div>
+                </div>
+                <div class="login-meta"><a href="/auth/forgot-password">忘记管理员密码？</a></div>
+                {% if turnstile_enabled and turnstile_site_key %}
+                <div class="login-turnstile"><div id="adminLoginTurnstile" class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark"></div></div>
+                {% endif %}
+                <div id="errorMessage" class="login-error" role="alert" aria-live="assertive">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6"></path><path d="M12 17h.01"></path></svg>
+                    <span id="errorText"></span>
+                </div>
+                <button type="submit" id="submitBtn" class="login-submit">进入控制台</button>
+            </form>
+            <div class="login-foot">
+                <span class="login-live-dot" aria-hidden="true"></span><span>安全连接已就绪</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/console-entry.js"></script>
+{% if turnstile_enabled and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+<script>
+(() => {
+    // Grid Scan shader: the login form is mounted as a foreground layer over the same
+    // four-plane perspective grid and ping-pong scan pass used by the reference.
+    const gridCanvas = document.getElementById('gridScanCanvas');
+    const gridHost = gridCanvas?.parentElement;
+    if (gridCanvas && gridHost) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+        const gl = gridCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+        const vert = 'attribute vec2 aPosition; void main(){ gl_Position = vec4(aPosition, 0.0, 1.0); }';
+        const frag = `precision highp float;
+            uniform vec2 uResolution; uniform float uTime; uniform vec2 uSkew;
+            float gridLine(vec2 uv){ vec2 f=fract(uv); vec2 d=min(f,1.0-f); float x=1.0-smoothstep(0.0,0.035,d.x); float y=1.0-smoothstep(0.0,0.035,d.y); return max(x,y); }
+            void main(){
+              vec2 p=(2.0*gl_FragCoord.xy-uResolution)/uResolution.y;
+              vec3 ro=vec3(0.0); vec3 rd=normalize(vec3(p,2.0)); rd.xy+=clamp(uSkew,vec2(-0.7),vec2(0.7))*rd.z;
+              float minT=1.0e20; vec2 uv=vec2(0.0);
+              for(int i=0;i<4;i++){ float isY=float(i<2); float pos=mix(-0.2,0.2,float(i))*isY+mix(-0.5,0.5,float(i-2))*(1.0-isY); float den=isY*rd.y+(1.0-isY)*rd.x; float t=(pos-(isY*ro.y+(1.0-isY)*ro.x))/max(abs(den),0.0001); t=den<0.0?-t:t; vec3 h=ro+rd*t; if(t>0.0&&t<minT){ uv=mix(h.zy,h.xz,isY)/0.1; minT=t; } }
+              vec3 hit=ro+rd*minT; float dist=length(hit-ro); float lines=gridLine(uv); float fade=exp(-dist*2.0);
+              float cycle=mod(uTime,4.0); float phase=cycle<2.0?cycle/2.0:1.0-(cycle-2.0)/2.0; float scanZ=phase*2.0; float dz=abs(hit.z-scanZ); float pulse=exp(-0.5*(dz*dz)/0.0324); float aura=exp(-0.5*(dz*dz)/0.1296)*0.25;
+              vec3 color=vec3(0.184,0.161,0.227)*lines*fade+vec3(0.227,0.51,1.0)*(pulse+aura)*0.72;
+              float n=fract(sin(dot(gl_FragCoord.xy+uTime*123.4,vec2(12.9898,78.233)))*43758.5453); color+=(n-0.5)*0.012;
+              gl_FragColor=vec4(clamp(color,0.0,1.0),1.0);
+            }`;
+        const compile = (type, source) => { const shader = gl?.createShader(type); if (!shader) return null; gl.shaderSource(shader, source); gl.compileShader(shader); return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null; };
+        const vs = gl && compile(gl.VERTEX_SHADER, vert); const fs = gl && compile(gl.FRAGMENT_SHADER, frag);
+        const program = gl && vs && fs ? gl.createProgram() : null;
+        if (program) { gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program); }
+        if (!gl || !program || !gl.getProgramParameter(program, gl.LINK_STATUS)) { gridHost.classList.add('gridscan-fallback'); }
+        else {
+            const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW); gl.useProgram(program);
+            const position=gl.getAttribLocation(program,'aPosition'); gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position,2,gl.FLOAT,false,0,0);
+            const resolution=gl.getUniformLocation(program,'uResolution'); const time=gl.getUniformLocation(program,'uTime'); const skew=gl.getUniformLocation(program,'uSkew'); let width=0,height=0,dpr=1;
+            const resizeGrid=()=>{const rect=gridHost.getBoundingClientRect(); dpr=Math.min(window.devicePixelRatio||1,2); width=Math.max(1,rect.width); height=Math.max(1,rect.height); gridCanvas.width=Math.floor(width*dpr); gridCanvas.height=Math.floor(height*dpr); gl.viewport(0,0,gridCanvas.width,gridCanvas.height);};
+            const drawGrid=(now)=>{pointer.x+=(pointer.tx-pointer.x)*.08; pointer.y+=(pointer.ty-pointer.y)*.08; gl.uniform2f(resolution,width*dpr,height*dpr); gl.uniform1f(time,reduceMotion?2.0:now/1000); gl.uniform2f(skew,pointer.x*.12,-pointer.y*.18); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); if(!reduceMotion) requestAnimationFrame(drawGrid);};
+            resizeGrid(); window.addEventListener('resize',resizeGrid,{passive:true}); if(reduceMotion) drawGrid(0); else requestAnimationFrame(drawGrid);
+        }
+        gridHost.addEventListener('pointermove', (event) => {
+            const rect = gridHost.getBoundingClientRect();
+            pointer.tx = ((event.clientX - rect.left) / rect.width - .5) * 2;
+            pointer.ty = ((event.clientY - rect.top) / rect.height - .5) * 2;
+        });
+        gridHost.addEventListener('pointerleave', () => { pointer.tx = 0; pointer.ty = 0; });
+    }
+    const TURNSTILE_ENABLED = {{ turnstile_enabled|default(false)|tojson }};
+    const form = document.getElementById('loginForm');
+    const identifier = document.getElementById('identifier');
+    const password = document.getElementById('password');
+    const errorMessage = document.getElementById('errorMessage');
+    const errorText = document.getElementById('errorText');
+    const submitBtn = document.getElementById('submitBtn');
+    document.getElementById('togglePassword').addEventListener('click', (e) => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        e.currentTarget.textContent = visible ? '隐藏' : '显示';
+    });
+
+    function showError(msg) { errorText.textContent = msg; errorMessage.classList.add('show'); }
+    function hideError() { errorMessage.classList.remove('show'); }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        hideError();
+        if (!identifier.value.trim() || !password.value) { showError('请输入邮箱/用户名和密码'); return; }
+        const turnstileToken = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
+        if (TURNSTILE_ENABLED && !turnstileToken) { showError('请先完成 Cloudflare 人机验证'); return; }
+        submitBtn.disabled = true; submitBtn.classList.add('loading'); submitBtn.innerHTML = '<span class="login-spinner"></span>正在验证…';
+        try {
+            const response = await fetch('/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    identifier: identifier.value.trim() || null,
+                    password: password.value || null,
+                    code: null,
+                    turnstile_token: turnstileToken || null
+                })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || !data.success) throw new Error(data.error || data.detail || data.message || `登录失败（HTTP ${response.status}）`);
+            window.location.href = window.consoleDestination('admin', data.redirect);
+        } catch (error) {
+            submitBtn.disabled = false; submitBtn.classList.remove('loading'); submitBtn.textContent = '进入控制台';
+            if (TURNSTILE_ENABLED && window.turnstile) window.turnstile.reset(document.getElementById('adminLoginTurnstile'));
+            showError(error.message || '登录失败，请稍后重试');
+        }
+    });
+})();
+</script>
+{% endblock %}

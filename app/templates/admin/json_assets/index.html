@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "admin/agents/_module.html" import admin_widgets %}
+{% set active_page = 'mailbox_pool' if json_section|default('jobs') == 'mailbox_pool' else 'json_assets' %}
+{% block title %}{% if json_section == 'mailbox_pool' %}邮箱池{% else %}账号中心{% endif %} - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}"><link rel="stylesheet" href="/static/css/json-assets.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module json-center" data-json-center="{{ json_section }}">
+  {{ admin_widgets() }}
+  <header class="agent-admin-header json-center-head">
+    <div>
+      <h1>{% if json_section == 'mailbox_pool' %}邮箱池{% else %}账号中心{% endif %}</h1>
+    </div>
+    <div class="json-head-actions">
+      {% if json_section == 'mailbox_pool' %}
+      <button class="btn btn-primary" type="button" data-admin-open-form="#mailboxImportForm"><i data-lucide="upload" aria-hidden="true"></i>导入邮箱</button>
+      {% elif json_section == 'jobs' %}
+      <span class="json-executor-state" title="当前版本未接入注册执行器，创建任务仅入队，不会自动完成注册。"><i data-lucide="circle-alert" aria-hidden="true"></i>执行器未接入</span>
+      <button class="btn btn-secondary" type="button" data-runtime-open><i data-lucide="settings-2" aria-hidden="true"></i>运行配置</button>
+      <button class="btn btn-primary" type="button" data-admin-open-form="#jsonCreateJobs"><i data-lucide="plus" aria-hidden="true"></i>新建任务</button>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if json_section != 'mailbox_pool' %}
+  <nav class="json-tabs" aria-label="账号中心导航">
+    <a class="json-tab {% if json_section == 'jobs' %}active{% endif %}" {% if json_section == 'jobs' %}aria-current="page"{% endif %} href="/admin/json-assets?section=jobs"><i data-lucide="list-todo" aria-hidden="true"></i>注册任务</a>
+    <a class="json-tab {% if json_section == 'assets' or request.url.path.endswith('/accounts') %}active{% endif %}" {% if json_section == 'assets' or request.url.path.endswith('/accounts') %}aria-current="page"{% endif %} href="/admin/json-assets/accounts"><i data-lucide="archive" aria-hidden="true"></i>账号库存</a>
+  </nav>
+  {% endif %}
+
+  {% if json_section == 'mailbox_pool' %}
+  {% include "admin/json_assets/_filters.html" %}
+  {% include "admin/json_assets/_bulk.html" %}
+  <section class="json-panel" aria-label="邮箱池列表">
+    <div class="json-table-wrap"><table class="json-table json-mailbox-table"><thead><tr><th class="workspace-select-cell"><input type="checkbox" data-workspace-select-all aria-label="选择本页邮箱"></th><th>邮箱</th><th>接码来源</th><th>导入批次</th><th>状态</th><th>导入时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody>
+      {% for item in json_mailboxes %}
+      <tr>
+        <td class="workspace-select-cell"><input type="checkbox" data-workspace-select value="{{ item.id }}" aria-label="选择 {{ item.email }}"></td>
+        <td><strong>{{ item.email }}</strong></td>
+        <td class="json-source-host">{{ item.source_host }}</td>
+        <td class="json-code">{{ item.batch_id }}</td>
+        <td><span class="json-badge {{ item.status }}">{{ item.status_label }}</span></td>
+        <td class="json-date">{{ item.created_at|format_datetime }}</td>
+        <td class="json-date">{{ item.updated_at|format_datetime }}</td>
+        <td><div class="json-actions"><button class="btn btn-secondary json-icon-button" type="button" data-mailbox-edit="{{ {'id':item.id,'email':item.email,'batch_id':item.batch_id}|tojson|forceescape }}" data-admin-open-form="#mailboxEditForm" title="编辑邮箱" aria-label="编辑 {{ item.email }}"><i data-lucide="pencil" aria-hidden="true"></i></button><button class="btn btn-secondary json-icon-button" type="button" data-admin-confirm data-url="/admin/json-assets/mailboxes/{{ item.id }}/delete" data-message="确定删除这条邮箱来源吗？已有资产或正在使用的邮箱不可删除。" title="删除邮箱" aria-label="删除 {{ item.email }}"><i data-lucide="trash-2" aria-hidden="true"></i></button></div></td>
+      </tr>
+      {% else %}<tr><td colspan="8"><div class="json-empty"><i data-lucide="mail" aria-hidden="true"></i><strong>{{ '没有符合条件的邮箱' if mailbox_query or mailbox_status else '暂无邮箱' }}</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% include "admin/json_assets/_pagination.html" %}
+  </section>
+
+  <div id="mailboxEditForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="mailboxEditTitle" tabindex="-1">
+      <div class="modal-header"><h3 id="mailboxEditTitle">编辑邮箱</h3><button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button></div>
+      <div class="modal-body"><form id="mailboxEditBody" class="agent-admin-form-grid json-form" method="post" data-admin-form>
+        <div class="form-group"><label>邮箱</label><input class="form-control" type="email" name="email" placeholder="请输入完整邮箱" required></div>
+        <div class="form-group"><label>导入批次</label><input class="form-control" name="batch_id" maxlength="64" required></div>
+        <div class="form-group"><label>来源状态</label><select class="form-control" name="status"><option value="">保持当前状态</option><option value="pending">待使用</option><option value="quarantined">已隔离</option></select></div>
+        <div class="form-group agent-admin-wide"><label>接码 URL</label><input class="form-control" type="url" name="verification_url" placeholder="留空保持原 URL 不变"></div>
+      </form></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="mailboxEditBody" class="btn btn-primary">保存修改</button></div>
+    </div>
+  </div>
+
+  {% elif json_section == 'jobs' %}
+  {% include "admin/json_assets/_filters.html" %}
+  {% include "admin/json_assets/_bulk.html" %}
+  <section class="json-panel" data-json-job-table aria-label="注册任务列表">{% include "admin/json_assets/_jobs.html" %}</section>
+  <div id="jsonCreateJobs" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="jsonCreateTitle" tabindex="-1">
+      <div class="modal-header"><h3 id="jsonCreateTitle">新建注册任务</h3><button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button></div>
+      <div class="modal-body">
+        {% if json_available_mailboxes %}
+        <form id="jsonCreateBody" class="json-form" method="post" action="/admin/json-assets/jobs" data-admin-form>
+          <div class="form-group"><label for="jobBatch">邮箱来源批次</label><select id="jobBatch" name="batch_id" class="form-control"><option value="">全部批次 · {{ json_available_mailboxes }} 条待使用</option>{% for batch in json_pending_batches %}<option value="{{ batch.batch_id }}">{{ batch.batch_id }} · {{ batch.count }} 条</option>{% endfor %}</select></div>
+          <div class="form-group"><label for="jobQuantity">任务数量</label><input id="jobQuantity" name="quantity" type="number" class="form-control" min="1" max="{{ [json_available_mailboxes, 500]|min }}" value="1" required></div>
+        </form>
+        {% else %}<div class="json-empty"><i data-lucide="mail" aria-hidden="true"></i><strong>没有待使用的邮箱</strong><a class="btn btn-secondary" href="/admin/json-assets?section=mailbox_pool">前往邮箱池</a></div>{% endif %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button>{% if json_available_mailboxes %}<button class="btn btn-primary" type="submit" form="jsonCreateBody">创建任务</button>{% endif %}</div>
+    </div>
+  </div>
+
+  {% elif json_section == 'history' %}
+  {% include "admin/json_assets/_filters.html" %}
+  {% include "admin/json_assets/_bulk.html" %}
+  <section class="json-panel" aria-label="运行记录列表">{% include "admin/json_assets/_jobs.html" %}</section>
+
+  {% else %}
+  {% include "admin/json_assets/_filters.html" %}
+  <section class="json-panel" aria-label="账号库存列表">
+    <div class="json-table-wrap"><table class="json-table json-asset-table"><thead><tr><th>账号 / 资产编号</th><th>工作区</th><th>库存状态</th><th>绑定卡密</th><th>入库时间</th><th>交付时间</th><th>操作</th></tr></thead><tbody>
+      {% for item in json_assets %}
+      <tr>
+        <td><strong>{{ item.email }}</strong><small class="json-table-sub json-code">{{ item.asset_uuid }}</small></td>
+        <td>{% if item.team_id %}#{{ item.team_id }}{% else %}<span class="json-table-muted">未关联</span>{% endif %}</td>
+        <td><span class="json-badge {{ item.status }}">{{ item.status_label }}</span><small class="json-table-sub">JSON 已保存</small></td>
+        <td>{{ item.card_code or '未绑定' }}{% if item.card_code %}<small class="json-table-sub">{{ item.card_status_label }}</small>{% endif %}</td>
+        <td>{{ item.created_at|format_datetime }}</td>
+        <td>{{ item.delivered_at|format_datetime if item.delivered_at else '-' }}</td>
+        <td><div class="json-actions">
+          {% if item.source_job_id %}<button class="btn btn-secondary json-icon-button" type="button" data-json-select-job="{{ item.source_job_id }}" aria-controls="jsonTaskDrawer" aria-haspopup="dialog" title="查看来源任务" aria-label="查看来源任务"><i data-lucide="terminal" aria-hidden="true"></i></button>{% endif %}
+          {% if item.status == 'ready' %}<button class="btn btn-secondary json-icon-button" type="button" data-admin-confirm data-url="/admin/json-assets/assets/{{ item.id }}/revoke" data-message="确定撤销该账号吗？撤销后不能用于新交付，已有日志和来源记录仍会保留。" title="撤销账号" aria-label="撤销账号"><i data-lucide="archive-x" aria-hidden="true"></i></button>{% endif %}
+          {% if not item.source_job_id and item.status != 'ready' %}<span class="json-table-muted">-</span>{% endif %}
+        </div></td>
+      </tr>
+      {% else %}<tr><td colspan="7"><div class="json-empty"><i data-lucide="archive" aria-hidden="true"></i><strong>{{ '没有符合条件的账号' if json_query or json_status else '暂无已入库账号' }}</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% include "admin/json_assets/_pagination.html" %}
+  </section>
+  {% endif %}
+
+  {% if json_section != 'mailbox_pool' %}{% include "admin/json_assets/_task_drawer.html" %}{% endif %}
+  {% if json_section == 'jobs' %}
+  <dialog class="workspace-drawer" id="runtimeConfigDrawer" aria-labelledby="runtimeConfigTitle">
+    <header class="workspace-drawer-head"><h2 id="runtimeConfigTitle">运行配置</h2><button type="button" class="btn btn-secondary json-icon-button" data-workspace-close aria-label="关闭运行配置"><i data-lucide="x" aria-hidden="true"></i></button></header>
+    <div class="workspace-drawer-body">{% include "admin/json_assets/_runtime_form.html" %}</div>
+  </dialog>
+  {% endif %}
+
+  {% if json_section == 'mailbox_pool' %}<div id="mailboxImportForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="mailboxImportTitle" tabindex="-1">
+      <div class="modal-header"><h3 id="mailboxImportTitle">导入邮箱</h3><button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button></div>
+      <div class="modal-body"><form id="mailboxImportBody" class="agent-admin-form-grid json-form" method="post" action="/admin/json-assets/import" data-admin-form><div class="form-group agent-admin-wide"><label for="mailboxContent">邮箱来源</label><textarea id="mailboxContent" name="content" class="form-control" rows="8" placeholder="demo@example.com----https://provider.example/code/abc" required></textarea><small class="form-help">每行一条，重复来源自动跳过；接码 URL 会加密保存。</small></div><div class="form-group"><label for="batchId">批次号（可选）</label><input id="batchId" name="batch_id" class="form-control" maxlength="64" placeholder="留空自动生成"></div></form></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="mailboxImportBody" class="btn btn-primary">导入邮箱</button></div>
+    </div>
+  </div>{% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

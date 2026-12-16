@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% set active_page = 'card_products' %}
+{% from "admin/agents/_module.html" import admin_widgets, stat_cards %}
+{% block title %}商品管理 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ admin_widgets() }}
+    <div class="agent-admin-header">
+        <div>
+            <h1>商品管理</h1>
+        </div>
+        <button type="button" class="btn btn-primary" data-admin-open-form="#productCreateForm">新增商品</button>
+    </div>
+    {{ stat_cards(product_stats|default([{'label':'商品数','value':products|length},{'label':'上架商品','value':products|selectattr('status','equalto','active')|list|length}], true)) }}
+    <section class="content-section workbench-panel">
+        <form class="agent-admin-filters" method="get" action="/admin/card-products">
+            <div class="form-group">
+                <label>搜索</label>
+                <input class="form-control" name="q" value="{{ filters.q|default('', true) }}" placeholder="商品名称 / SKU">
+            </div>
+            <div class="form-group">
+                <label>状态</label>
+                <select class="form-control" name="status">
+                    <option value="">全部状态</option>
+                    <option value="active" {% if filters.status|default('') == 'active' %}selected{% endif %}>已上架</option>
+                    <option value="disabled" {% if filters.status|default('') == 'disabled' %}selected{% endif %}>已下架</option>
+                </select>
+            </div>
+            <div class="agent-admin-filter-actions">
+                <button class="btn btn-primary">筛选</button>
+                <a class="btn btn-secondary" href="/admin/card-products">重置</a>
+            </div>
+        </form>
+    </section>
+    <section class="content-section workbench-panel">
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>商品</th>
+                        <th>交付方式</th>
+                        <th>平台价</th>
+                        <th>提货价</th>
+                        <th>可交付库存</th>
+                        <th>兑换与质保</th>
+                        <th>状态</th>
+                        <th style="text-align:right;">操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products|default([], true) %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong><div class="agent-admin-secondary"><code>{{ product.sku }}</code> · {{ product.seat_type_label|default('标准席位', true) }}</div></td>
+                        <td><span class="status-badge status-{{ 'active' if product.delivery_mode == 'json' else 'pending' }}">{{ product.delivery_mode_label }}</span>{% if product.delivery_mode == 'json' %}<div class="agent-admin-secondary">可售 JSON {{ product.inventory_ready|default('—', true) }}</div>{% endif %}</td>
+                        <td>{{ '%.2f'|format(product.standard_price / 100) }} 元</td>
+                        <td>{% if product.pickup_price is defined and product.pickup_price is not none %}{{ '%.2f'|format(product.pickup_price / 100) }} 元{% else %}平台价的 90%{% endif %}</td>
+                        <td>{% if product.delivery_mode == 'json' %}<strong>{{ product.inventory_ready|default(0, true) }} 个账号</strong>{% else %}<strong>{{ product.available_seats_label }} {{ product.available_seats|default(0, true) }} 席</strong><div class="agent-admin-secondary">{{ product.seat_allocation_label }}</div>{% endif %}</td>
+                        <td>
+                            <div>购买后 {{ product.first_redeem_days or product.validity_days or '不限' }} 天内兑换</div>
+                            <div class="agent-admin-secondary">兑换后有效 {{ product.valid_duration_label }}{% if product.has_warranty %} · 质保 {{ '%g'|format(product.warranty_hours / 24) if product.warranty_hours else '已启用' }} 天{% else %} · 不质保{% endif %}</div>
+                        </td>
+                        <td><span class="status-badge status-{{ product.status }}">{{ product.status_label }}</span></td>
+                        <td>
+                            <div class="agent-admin-actions">
+                                <button type="button" class="btn btn-sm btn-secondary" data-admin-open-form="#productEdit{{ product.id }}">编辑</button>
+                                <button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/card-products/{{ product.id }}/toggle" data-message="确定{{ '下架' if product.status == 'active' else '上架' }}商品“{{ product.name }}”吗？">{{ '下架' if product.status == 'active' else '上架' }}</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8"><div class="empty-state"><p>暂无卡密商品。</p></div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div id="productCreateForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="productCreateTitle">
+        <div class="modal-header">
+            <h3 id="productCreateTitle">新增卡密商品</h3>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="productCreateBody" class="agent-admin-form-grid" method="post" action="/admin/card-products" data-admin-form data-product-fields novalidate>
+                <input type="hidden" name="supply_mode" value="instant">
+                <input type="hidden" name="status" value="active">
+                <div class="form-group agent-admin-wide">
+                    <label>商品名称</label>
+                    <input class="form-control" name="name" required maxlength="255" placeholder="例如：Team 30 天套餐">
+                </div>
+                <div class="form-group">
+                    <label>平台价（元）</label>
+                    <input class="form-control" name="standard_price_yuan" type="number" min="0" step="0.01" required placeholder="例如：199.00">
+                </div>
+                <div class="form-group">
+                    <label>提货价（元）</label>
+                    <input class="form-control" name="pickup_price_yuan" type="number" min="0" step="0.01" placeholder="留空按平台价的 90% 计算">
+                    <p class="form-help">仅授权分销客户使用，由管理员维护；普通会员继续按平台价及会员成长优惠结算。</p>
+                </div>
+                <div class="form-group">
+                    <label>交付方式</label>
+                    <select class="form-control" name="delivery_mode">
+                        <option value="invite" selected>邮箱邀请</option>
+                        <option value="json">JSON 账号</option>
+                    </select>
+                    <p class="form-help">用户统一从兑换页输入卡密，系统按卡密生成时的方式自动进入对应流程。</p>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>兑换席位类型</label>
+                    <select class="form-control" name="seat_type">
+                        <option value="standard" selected>标准席位</option>
+                        <option value="premium">高级席位</option>
+                    </select>
+                    <p class="form-help">高级席位商品仅从已启用高级席位池的 Team 中兑换。</p>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>席位占用模式</label>
+                    <select class="form-control" name="seat_allocation_mode">
+                        <option value="redeem">兑换成功时占用</option>
+                        <option value="order">下单立即锁定</option>
+                    </select>
+                    <p class="form-help">下单锁定会立即减少可售席位；未兑换超期后自动归还。</p>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>计时缓冲期（分钟）</label>
+                    <input class="form-control" name="delivery_delay_minutes" type="number" min="0" max="10080" step="1" value="0">
+                    <p class="form-help">卡密会立即交付并允许兑换；填 30 表示下单占位后缓冲 30 分钟，再开始计算卡密有效期。</p>
+                </div>
+                <div class="form-group">
+                    <label>购买后兑换期限（天）</label>
+                    <input class="form-control" name="redeem_deadline_days" type="number" min="1" max="3650" step="1" value="30" required>
+                    <p class="form-help">购买后须在此期限内首次兑换。</p>
+                </div>
+                <div class="form-group">
+                    <label>兑换后有效天数 / 小时</label>
+                    <div class="agent-duration-control" data-duration-control>
+                        <input class="form-control" name="valid_duration_value" type="number" min="1" max="365" step="1" value="30" required>
+                        <select class="form-control" name="valid_duration_unit" aria-label="兑换后有效时间单位">
+                            <option value="days" selected>天</option>
+                            <option value="hours">小时</option>
+                        </select>
+                    </div>
+                    <p class="form-help">兑换成功后，卡密可使用的时间。</p>
+                </div>
+                <div class="form-group">
+                    <label>质保天数</label>
+                    <input class="form-control" name="warranty_days" type="number" min="0.05" max="3650" step="0.01" value="30">
+                    <p class="form-help">仅在启用质保时生效。</p>
+                </div>
+                <label class="checkbox-label agent-admin-wide">
+                    <input type="hidden" name="has_warranty" value="false">
+                    <input type="checkbox" name="has_warranty" value="true">
+                    <span>启用质保</span>
+                </label>
+                <div class="form-group" data-delivery-field="json">
+                    <label>最低 / 目标 / 最高库存</label>
+                    <div class="agent-duration-control"><input class="form-control" name="stock_min" type="number" min="0" value="0" aria-label="最低库存"><input class="form-control" name="stock_target" type="number" min="0" value="0" aria-label="目标库存"><input class="form-control" name="stock_max" type="number" min="0" value="0" aria-label="最高库存"></div>
+                    <p class="form-help">库存阈值仅保存规格，自动补货尚未接入。</p>
+                </div>
+                <details class="agent-admin-advanced agent-admin-wide">
+                    <summary>更多设置</summary>
+                    <div class="agent-admin-advanced-grid">
+                        <div class="form-group">
+                            <label>SKU（可选）</label>
+                            <input class="form-control" name="sku" maxlength="128" placeholder="留空则自动生成">
+                            <p class="form-help">留空时系统会生成 TEAM-XXXXXXXX。</p>
+                        </div>
+                    </div>
+                </details>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-admin-close-form>取消</button>
+            <button type="submit" form="productCreateBody" class="btn btn-primary">创建并上架</button>
+        </div>
+    </div>
+</div>
+
+{% for product in products|default([], true) %}
+<div id="productEdit{{ product.id }}" class="modal-overlay" aria-hidden="true">
+    <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="productEditTitle{{ product.id }}">
+        <div class="modal-header">
+            <h3 id="productEditTitle{{ product.id }}">编辑商品 {{ product.name }}</h3>
+            <button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="productEditBody{{ product.id }}" class="agent-admin-form-grid" method="post" action="/admin/card-products/{{ product.id }}" data-admin-form data-product-fields novalidate>
+                <input type="hidden" name="supply_mode" value="instant">
+                <div class="form-group agent-admin-wide">
+                    <label>商品名称</label>
+                    <input class="form-control" name="name" maxlength="255" value="{{ product.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label>平台价（元）</label>
+                    <input class="form-control" name="standard_price_yuan" type="number" min="0" step="0.01" value="{{ '%.2f'|format(product.standard_price / 100) }}" required>
+                </div>
+                <div class="form-group">
+                    <label>提货价（元）</label>
+                    <input class="form-control" name="pickup_price_yuan" type="number" min="0" step="0.01" value="{{ '%.2f'|format(product.pickup_price / 100) if product.pickup_price is defined and product.pickup_price is not none and not product.pickup_price_is_default|default(false) else '' }}" placeholder="留空按平台价的 90% 计算">
+                    <p class="form-help">仅授权分销客户使用。修改仅作用于新订单，历史成交价保持原值。</p>
+                </div>
+                <div class="form-group">
+                    <label>交付方式</label>
+                    <select class="form-control" name="delivery_mode">
+                        <option value="invite" {% if product.delivery_mode != 'json' %}selected{% endif %}>邮箱邀请</option>
+                        <option value="json" {% if product.delivery_mode == 'json' %}selected{% endif %}>JSON 账号</option>
+                    </select>
+                    <p class="form-help">只影响之后生成的卡密，已经生成的卡密保持原交付方式。</p>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>兑换席位类型</label>
+                    <select class="form-control" name="seat_type">
+                        <option value="standard" {% if product.seat_type != 'premium' %}selected{% endif %}>标准席位</option>
+                        <option value="premium" {% if product.seat_type == 'premium' %}selected{% endif %}>高级席位</option>
+                    </select>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>席位占用模式</label>
+                    <select class="form-control" name="seat_allocation_mode">
+                        <option value="redeem" {% if product.seat_allocation_mode == 'redeem' %}selected{% endif %}>兑换成功时占用</option>
+                        <option value="order" {% if product.seat_allocation_mode == 'order' %}selected{% endif %}>下单立即锁定</option>
+                    </select>
+                    <p class="form-help">用于之后发行的卡密，历史卡密保持原规则。</p>
+                </div>
+                <div class="form-group" data-delivery-field="invite">
+                    <label>计时缓冲期（分钟）</label>
+                    <input class="form-control" name="delivery_delay_minutes" type="number" min="0" max="10080" step="1" value="{{ product.delivery_delay_minutes|default(0, true) }}">
+                    <p class="form-help">卡密立即交付；填 0 表示立即计时，填 30 表示 30 分钟后开始计时。</p>
+                </div>
+                <div class="form-group">
+                    <label>购买后兑换期限（天）</label>
+                    <input class="form-control" name="redeem_deadline_days" type="number" min="1" max="3650" step="1" value="{{ product.first_redeem_days or product.validity_days or 30 }}" required>
+                    <p class="form-help">购买后须在此期限内首次兑换。</p>
+                </div>
+                <div class="form-group">
+                    <label>兑换后有效天数 / 小时</label>
+                    <div class="agent-duration-control" data-duration-control>
+                        <input class="form-control" name="valid_duration_value" type="number" min="1" max="{{ 365 if product.valid_duration_unit == 'days' else 8760 }}" step="1" value="{{ product.valid_duration_value or 30 }}" required>
+                        <select class="form-control" name="valid_duration_unit" aria-label="兑换后有效时间单位">
+                            <option value="days" {% if product.valid_duration_unit == 'days' %}selected{% endif %}>天</option>
+                            <option value="hours" {% if product.valid_duration_unit == 'hours' %}selected{% endif %}>小时</option>
+                        </select>
+                    </div>
+                    <p class="form-help">兑换成功后，卡密可使用的时间。</p>
+                </div>
+                <div class="form-group">
+                    <label>质保天数</label>
+                    <input class="form-control" name="warranty_days" type="number" min="0.05" max="3650" step="0.01" value="{{ '%g'|format(product.warranty_hours / 24) if product.warranty_hours else 30 }}">
+                    <p class="form-help">仅在启用质保时生效。</p>
+                </div>
+                <label class="checkbox-label agent-admin-wide">
+                    <input type="hidden" name="has_warranty" value="false">
+                    <input type="checkbox" name="has_warranty" value="true" {% if product.has_warranty %}checked{% endif %}>
+                    <span>启用质保</span>
+                </label>
+                <div class="form-group" data-delivery-field="json">
+                    <label>最低 / 目标 / 最高库存</label>
+                    <div class="agent-duration-control"><input class="form-control" name="stock_min" type="number" min="0" value="{{ product.inventory_min|default(0, true) }}" aria-label="最低库存"><input class="form-control" name="stock_target" type="number" min="0" value="{{ product.inventory_target|default(0, true) }}" aria-label="目标库存"><input class="form-control" name="stock_max" type="number" min="0" value="{{ product.inventory_max|default(0, true) }}" aria-label="最高库存"></div>
+                </div>
+                <details class="agent-admin-advanced agent-admin-wide">
+                    <summary>更多设置</summary>
+                    <div class="agent-admin-advanced-grid">
+                        <div class="form-group">
+                            <label>SKU</label>
+                            <input class="form-control" name="sku" maxlength="128" value="{{ product.sku }}" required>
+                        </div>
+                    </div>
+                </details>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-admin-close-form>取消</button>
+            <button type="submit" form="productEditBody{{ product.id }}" class="btn btn-primary">保存修改</button>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

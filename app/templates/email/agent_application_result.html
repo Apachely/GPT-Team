@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ app_name }}会员申请{{ result_label }}</title></head>
+<body style="margin:0;background:#eef2f6;color:#17202a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">您的会员申请{{ result_label }}。</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;"><tr><td align="center" style="padding:40px 16px;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;overflow:hidden;border:1px solid #dbe2ea;border-radius:8px;background:#fff;box-shadow:0 16px 40px rgba(17,24,39,.10);">
+<tr><td style="height:6px;background:{{ '#19a974' if approved else '#dc4c4c' }};font-size:0;">&nbsp;</td></tr>
+<tr><td style="padding:28px 32px;background:#152235;color:#fff;"><div style="font-size:20px;font-weight:750;">{{ app_name }}</div><div style="margin-top:8px;color:#9fb0c4;font-size:12px;">PARTNER APPLICATION REVIEW</div></td></tr>
+<tr><td style="padding:34px 32px 18px;"><div style="display:inline-block;padding:6px 10px;border-radius:5px;background:{{ '#e8f7f0' if approved else '#fff0f0' }};color:{{ '#087a52' if approved else '#b42323' }};font-size:12px;font-weight:750;">{{ result_label }}</div><h1 style="margin:18px 0 0;font-size:25px;line-height:34px;">{{ display_name }}，{% if approved %}欢迎加入合作伙伴计划{% else %}申请结果已更新{% endif %}</h1></td></tr>
+<tr><td style="padding:0 32px 28px;color:#556170;font-size:15px;line-height:25px;">{% if approved %}您的会员账号已经开通，可以使用注册时设置的密码登录会员中心。{% else %}本次申请暂未通过审核。{% if reason %}<div style="margin-top:16px;padding:14px 16px;border:1px solid #f2c8c8;border-radius:6px;background:#fff7f7;color:#7f1d1d;"><strong>审核说明</strong><br>{{ reason }}</div>{% endif %}{% endif %}</td></tr>
+{% if approved %}<tr><td style="padding:0 32px 34px;"><a href="{{ login_url }}" style="display:inline-block;padding:12px 22px;border-radius:6px;background:#2563eb;color:#fff;text-decoration:none;font-size:14px;font-weight:750;">登录会员中心</a></td></tr>{% endif %}
+<tr><td style="padding:20px 32px;border-top:1px solid #e5eaf0;background:#f8fafc;color:#7a8694;font-size:12px;line-height:20px;">此邮件由 {{ app_name }} 自动发送，请勿直接回复。</td></tr>
+</table></td></tr></table>
+</body></html>

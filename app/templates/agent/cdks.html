@@ -1,0 +1,10 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'funds' %}
+{% block title %}充值入口 - 客户工作台{% endblock %}
+{% block content %}
+<div class="agent-page-head"><div><h1>充值入口已调整</h1><p>充值卡由平台管理员统一发行，会员请使用积分充值页兑换或在线充值。</p></div></div>
+<section class="agent-card">
+    <div class="agent-card-head"><div><h2>前往充值</h2><p>平台统一收款，不再支持会员发行或导入充值卡。</p></div></div>
+    <div class="agent-form-actions"><a class="agent-btn agent-btn-primary" href="/agent/recharge">打开积分充值</a><a class="agent-btn agent-btn-secondary" href="/agent/ledger">查看资金流水</a></div>
+</section>
+{% endblock %}

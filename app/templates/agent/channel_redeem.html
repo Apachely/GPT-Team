@@ -1,0 +1,42 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_public_page = true %}
+{% set agent_active_page = 'channel_redeem' %}
+{% set agent_no = channel.agent_no %}
+{% set channel_agent_no = channel.agent_no %}
+{% set announcement_static = true %}
+{% block title %}兑换中心 - {{ channel.display_name }}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/agent-announcements.css?v={{ app_version|default('dev', true) }}-member1">
+<link rel="stylesheet" href="/static/css/agent-channel.css?v={{ app_version|default('dev', true) }}">
+{% endblock %}
+{% block public_content %}
+<div class="channel-page">
+    <header class="channel-header">
+        <div class="channel-brand"><span class="channel-brand-mark" aria-hidden="true"><i data-lucide="orbit"></i></span><div><strong>{{ channel.display_name }}</strong><span>专属兑换页</span></div></div>
+        {% if authenticated %}<a class="agent-btn agent-btn-secondary agent-btn-sm" href="#channelRedemptionRecords"><i data-lucide="history" aria-hidden="true"></i>兑换记录</a>{% else %}<a class="agent-btn agent-btn-secondary agent-btn-sm" href="{{ login_url }}">登录<i data-lucide="arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    </header>
+    <div class="channel-intro"><div><span class="channel-eyebrow">兑换与交付</span><h1>卡密兑换中心</h1><p>兑换账户余额，或领取你购买的商品。</p></div><span class="channel-intro-mark" aria-hidden="true"><i data-lucide="scan-line"></i></span></div>
+    {% include "agent/_announcements.html" %}
+    <div class="channel-grid">
+        <section class="channel-redeem-card">
+            <div class="channel-section-heading"><span class="channel-section-icon" aria-hidden="true"><i data-lucide="ticket-check"></i></span><div><h2>兑换卡密</h2><p>输入此页面所属商家提供的完整卡密。</p></div></div>
+            {% if authenticated %}
+            <form method="post" action="/agent/cdks/redeem" data-agent-form data-cdk-redeem>
+                <div class="agent-field"><label for="channelCdk">CDK 卡密</label><input id="channelCdk" name="code" class="agent-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="在这里输入或粘贴卡密" aria-describedby="channelCdkHint"></div>
+                <button class="agent-btn agent-btn-primary channel-submit" type="submit">确认兑换<i data-lucide="arrow-right" aria-hidden="true"></i></button>
+                <p class="channel-form-note" id="channelCdkHint"><i data-lucide="shield-check" aria-hidden="true"></i>兑换成功后，结果将保存在下方兑换记录中。</p>
+            </form>
+            {% else %}<div class="channel-login-state"><span class="channel-login-icon" aria-hidden="true"><i data-lucide="key-round"></i></span><h3>登录，开始兑换</h3><p>登录账号后，即可兑换卡密并保存交付记录。</p><a class="agent-btn agent-btn-primary channel-submit" href="{{ login_url }}">登录后兑换<i data-lucide="arrow-right" aria-hidden="true"></i></a><small>登录成功后会回到此页面。</small></div>{% endif %}
+        </section>
+        <aside class="channel-contact"><div class="channel-section-heading"><span class="channel-section-icon" aria-hidden="true"><i data-lucide="wallet-cards"></i></span><div><h2>平台充值</h2><p>{{ channel.support_note }}</p></div></div>
+            {% if channel.purchase_url %}<a class="agent-btn agent-btn-secondary channel-purchase-link" href="{{ channel.purchase_url }}" target="_blank" rel="noopener noreferrer">前往平台充值<i data-lucide="arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+        </aside>
+    </div>
+    {% if authenticated %}<div id="channelRedemptionRecords">{% include "agent/_cdk_redemptions.html" %}</div>{% endif %}
+    <footer class="channel-footer"><span>{{ channel.display_name }}</span><span>兑换 · 交付 · 记录</span></footer>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="/static/js/vendor/markdown-it.min.js?v=14.1.0" defer></script>
+<script src="/static/js/agent-announcements.js?v={{ app_version|default('dev', true) }}-member1" defer></script>
+{% endblock %}

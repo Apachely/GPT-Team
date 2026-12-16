@@ -1,0 +1,12 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'recharge' %}
+{% from "agent/_macros.html" import money, status_badge, pager %}
+{% block title %}充值 - 客户工作台{% endblock %}
+{% block content %}
+<div class="agent-page-head"><div><h1>卡密兑换</h1><p>充值后积分可用于平台内消费。</p></div>{% if purchase_url %}<div class="agent-page-actions"><a class="agent-btn agent-btn-primary" href="{{ purchase_url }}" target="_blank" rel="noopener noreferrer">购买充值卡</a></div>{% endif %}</div>
+<div class="agent-grid agent-recharge-layout{% if purchase_url %} agent-grid-2{% else %} agent-recharge-layout-single{% endif %}">
+{% include "agent/_cdk_redeem.html" %}
+{% if purchase_url %}<section class="agent-card"><div class="agent-card-head"><div><h2>购买充值卡</h2><p>充值卡由管理员统一发行，客户无需自行创建。</p></div><span class="agent-badge agent-badge-success">渠道已开放</span></div><div class="agent-kv-list"><div><dt>适用范围</dt><dd>充值后可购买全部商品</dd></div><div><dt>定价规则</dt><dd>按当前默认采购规则结算</dd></div></div><div class="agent-form-actions"><a class="agent-btn agent-btn-primary" href="{{ purchase_url }}" target="_blank" rel="noopener noreferrer">前往购买充值卡</a></div></section>{% endif %}
+</div>
+{% include "agent/_cdk_redemptions.html" %}
+{% endblock %}

@@ -1,0 +1,243 @@
+/* Future Relay: shared client surfaces, based on the Sub2API workspace theme. */
+body.agent-portal {
+    --agent-canvas: #f5f6f3;
+    --agent-surface: #ffffff;
+    --agent-surface-soft: #f2f2f7;
+    --agent-ink: #1d1d1f;
+    --agent-ink-soft: #424245;
+    --agent-muted: #6e6e73;
+    --agent-line: #d2d2d7;
+    --agent-line-strong: #b8b8bd;
+    --agent-border: var(--agent-line);
+    --agent-primary: #0071e3;
+    --agent-primary-soft: #eaf3ff;
+    --agent-relay-shadow: 0 1px 2px #0000000a, 0 8px 24px #0000000b;
+    --agent-relay-overlay-shadow: 0 18px 48px #00000029, 0 2px 8px #00000014;
+    background: var(--agent-canvas);
+    color: var(--agent-ink);
+}
+body.agent-portal :is(h1,h2,h3) { font-weight: 650; }
+body.agent-portal .agent-page-head h1 { font-size: 26px; line-height: 1.3; }
+body.agent-portal .agent-page-eyebrow { color: var(--agent-primary); }
+body.agent-portal .agent-sidebar { background: #ffffff; color: var(--agent-ink); border-right-color: var(--agent-line-strong); box-shadow: 1px 0 12px #00000009; }
+body.agent-portal .agent-brand { border-bottom: 1px solid var(--agent-line); }
+body.agent-portal .agent-brand-logo { border-color: var(--agent-line); background: var(--agent-surface); }
+body.agent-portal :is(.agent-brand span,.agent-account-title > span,.agent-account-uuid,.agent-account-logout) { color: var(--agent-muted); }
+body.agent-portal .agent-nav-link { border: 1px solid transparent; border-radius: 6px; color: var(--agent-ink-soft); }
+body.agent-portal .agent-nav-link:hover { border-color: var(--agent-line); background: var(--agent-surface-soft); color: var(--agent-primary); }
+body.agent-portal .agent-nav-link.active { border-color: #c7dcf7; background: #eaf3ff; color: #0071e3; box-shadow: inset 0 1px #ffffffd9; }
+body.agent-portal .agent-nav-link.active::before { inset: 10px auto 10px 0; width: 2px; border-radius: 0; background: var(--agent-primary); }
+body.agent-portal .agent-sidebar-account { background: var(--agent-surface-soft); border-color: var(--agent-line); }
+body.agent-portal .agent-topbar { border-color: var(--agent-line-strong); }
+body.agent-portal .agent-topbar .agent-icon-button { border-color: var(--agent-line); background: var(--agent-surface); box-shadow: inset 0 1px #fff; }
+body.agent-portal .agent-breadcrumb svg { color: #81958a; }
+body.agent-portal :is(.agent-btn,.agent-icon-button,.agent-input-button,.agent-page-link) { border-radius: 6px; transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms; }
+body.agent-portal .agent-btn-primary { background: var(--agent-primary); color: #fff; border-color: #0066cc; box-shadow: inset 0 1px #ffffff26, 0 2px 3px #0000000b; }
+body.agent-portal .agent-btn-primary:hover { background: #0077ed; box-shadow: inset 0 1px #ffffff26, 0 3px 8px #00000012; }
+body.agent-portal :is(.agent-btn-secondary,.agent-icon-button,.agent-input-button,.agent-page-link) { background: var(--agent-surface); border-color: var(--agent-line-strong); color: var(--agent-ink-soft); box-shadow: inset 0 1px #fff, 0 1px 2px #0000000a; }
+body.agent-portal :is(.agent-btn-secondary,.agent-icon-button,.agent-input-button):hover { background: var(--agent-primary-soft); border-color: #8db9e8; color: var(--agent-primary); }
+body.agent-portal :is(.agent-btn,.agent-icon-button):active:not(:disabled) { transform: none; box-shadow: inset 0 2px 4px #00000014; }
+body.agent-portal .agent-btn-danger { background: var(--agent-danger-soft); border-color: #e9bcb7; color: var(--agent-danger); }
+body.agent-portal :is(.agent-input,.agent-select) { background: var(--agent-surface); border-color: var(--agent-line-strong); border-radius: 6px; box-shadow: inset 0 1px 2px #0000000a, 0 1px #ffffffd9; }
+body.agent-portal :is(.agent-input,.agent-select):focus { border-color: var(--agent-primary); outline: 2px solid #0071e31c; outline-offset: 1px; }
+body.agent-portal .agent-input[readonly] { background: var(--agent-surface-soft); border-color: var(--agent-line); color: var(--agent-muted); }
+body.agent-portal .agent-input::placeholder { color: #86868b; }
+body.agent-portal .agent-quantity[data-ui-ready] { background: var(--agent-surface); border-color: var(--agent-line-strong); border-radius: 6px; }
+body.agent-portal .agent-quantity[data-ui-ready] .agent-input { border: 0; border-radius: 0; box-shadow: none; }
+body.agent-portal .agent-quantity button { background: var(--agent-surface); }
+body.agent-portal :is(.agent-card:not(.agent-card-flush),.agent-card-flush,.agent-settings,.agent-product-showcase,.agent-purchase-account,.agent-membership-card,.agent-upgrade-card,.agent-tier) { border-color: var(--agent-line); border-radius: 10px; background: var(--agent-surface); box-shadow: var(--agent-relay-shadow); }
+body.agent-portal :is(.agent-card:not(.agent-card-flush),.agent-product-showcase,.agent-membership-card,.agent-upgrade-card,.agent-tier):hover { transform: none; box-shadow: var(--agent-relay-shadow); }
+body.agent-portal :is(.agent-product-showcase,.agent-tier):hover { border-color: #adc7b8; }
+body.agent-portal .agent-card-flush > .agent-card-head { padding: 20px 22px 0; }
+body.agent-portal .agent-card-head h2 { color: var(--agent-ink); }
+body.agent-portal .agent-table-wrap { max-width: 100%; background: var(--agent-surface); border-color: var(--agent-line); }
+body.agent-portal .agent-table th { background: #eef3ef; border-color: var(--agent-line); color: var(--agent-ink-soft); }
+body.agent-portal .agent-table td { border-color: var(--agent-line); }
+body.agent-portal .agent-table tbody tr:nth-child(even) { background: #f8faf7; }
+body.agent-portal .agent-table tbody tr:hover { background: var(--agent-primary-soft); }
+body.agent-portal :is(.agent-table th,.agent-table td) { padding-block: 14px; }
+body.agent-portal .agent-badge { border: 1px solid transparent; border-radius: 4px; }
+body.agent-portal .agent-badge-info { border-color: #c7dcf7; background: var(--agent-primary-soft); color: var(--agent-primary); }
+body.agent-portal :is(.workspace-summary,.agent-stat-grid) { padding: 20px; border: 1px solid var(--agent-line-strong); border-radius: 10px; background: var(--agent-surface); box-shadow: var(--agent-relay-shadow); }
+body.agent-portal :is(.workspace-summary > span,.agent-stat-card) { border-color: var(--agent-line); }
+body.agent-portal :is(.workspace-summary strong,.agent-stat-value,.agent-product-price > strong) { color: var(--agent-ink); font-variant-numeric: tabular-nums; }
+body.agent-portal .agent-purchase-account { border-color: var(--agent-line-strong); }
+body.agent-portal .agent-purchase-account .agent-balance-link { color: var(--agent-primary); }
+body.agent-portal .agent-purchase-account .agent-balance-link:hover { color: #0066cc; }
+body.agent-portal .agent-purchase-account > .agent-btn { background: var(--agent-primary-soft); border-color: #c7dcf7; color: var(--agent-primary); }
+body.agent-portal .agent-product-showcase { --product-accent: var(--agent-primary); --product-soft: var(--agent-primary-soft); }
+body.agent-portal .agent-product-showcase-premium { --product-accent: #93640c; --product-soft: #fbf3e3; }
+body.agent-portal .agent-product-symbol { border-radius: 6px; }
+body.agent-portal :is(.agent-product-checkout,.agent-settings-tabs) { background: var(--agent-surface); }
+body.agent-portal :is(.agent-product-specs,.agent-tier-requirement) { background: var(--agent-surface-soft); border-color: var(--agent-line); }
+body.agent-portal .agent-product-showcase:only-child :is(.agent-product-commercial,.agent-product-checkout) { background: var(--agent-surface-soft); }
+body.agent-portal .agent-catalog-heading h2 > span { color: var(--agent-primary); background: var(--agent-primary-soft); }
+body.agent-portal .agent-catalog-empty { background: var(--agent-surface-soft); border-color: var(--agent-line); border-radius: 10px; }
+body.agent-portal .agent-catalog-empty-icon { background: var(--agent-primary-soft); border-color: #c7dcf7; color: var(--agent-primary); }
+body.agent-portal .agent-membership-card { color: var(--agent-ink); border-top: 3px solid var(--agent-primary); }
+body.agent-portal .agent-membership-card::after { content: none; }
+body.agent-portal :is(.agent-membership-caption,.agent-membership-card .agent-member-label,.agent-level-identity p,.agent-level-metrics span,.agent-level-metrics small) { color: var(--agent-muted); }
+body.agent-portal .agent-membership-caption > span:first-child { color: var(--agent-primary); }
+body.agent-portal .agent-membership-caption > span:last-child { background: var(--agent-primary-soft); border-color: #c7dcf7; color: var(--agent-primary); }
+body.agent-portal .agent-membership-card .agent-level-identity h2 { color: var(--agent-ink); font-size: 24px; }
+body.agent-portal .agent-level-rank { min-width: 72px; height: 54px; border-color: #c7dcf7; border-radius: 6px; background: var(--agent-primary-soft); color: var(--agent-primary); font-size: 13px; }
+body.agent-portal .agent-level-metrics { gap: 0; border-top: 1px solid var(--agent-line); padding-top: 18px; }
+body.agent-portal .agent-level-metrics > div { min-width: 0; padding: 0 16px; border-right: 1px solid var(--agent-line); }
+body.agent-portal .agent-level-metrics > div:first-child { padding-left: 0; }
+body.agent-portal .agent-level-metrics > div:last-child { padding-right: 0; border-right: 0; }
+body.agent-portal .agent-level-metrics strong { color: var(--agent-ink); font-size: 30px; }
+body.agent-portal .agent-membership-link { border-color: var(--agent-line); color: var(--agent-primary); }
+body.agent-portal .agent-membership-link:hover { color: #0066cc; }
+body.agent-portal .agent-membership-link:hover svg { transform: none; }
+body.agent-portal :is(.agent-benefit-seal,.agent-history-mark) { background: var(--agent-primary-soft); color: var(--agent-primary); }
+body.agent-portal :is(.agent-benefit-checks svg,.agent-tier-rank,.agent-tier-saving,.agent-tier-requirement svg,.agent-level-section > .agent-card-head h2 svg) { color: var(--agent-primary); }
+body.agent-portal .agent-growth-totals { border-color: var(--agent-line); }
+body.agent-portal .agent-level-goal-track { background: #e5e7eb; }
+body.agent-portal .agent-tier { border-top-width: 2px; }
+body.agent-portal .agent-tier[data-current="true"] { border-color: #c7dcf7; border-top-color: var(--agent-primary); }
+body.agent-portal .agent-tier-single .agent-tier { border-left-color: var(--agent-primary); }
+body.agent-portal .agent-tier-single .agent-tier-price { border-color: var(--agent-line); }
+body.agent-portal :is(.agent-delivery-row,.agent-notice) { border-color: #d8e8fb; border-radius: 10px; background: #f5f9ff; color: var(--agent-ink-soft); }
+body.agent-portal .agent-notice-bar { border: 1px solid #c7dcf7; border-left: 3px solid var(--agent-primary); border-radius: 6px; background: #eaf3ff; color: var(--agent-ink-soft); box-shadow: inset 0 1px #ffffffc9; }
+body.agent-portal :is(.agent-notice-label,.agent-notice-label svg,.agent-notice-preview > svg,.agent-notices .agent-icon-button) { color: var(--agent-primary); }
+body.agent-portal .agent-notice-preview { color: var(--agent-ink-soft); }
+body.agent-portal .agent-notice-preview:hover { color: var(--agent-primary); }
+body.agent-portal .agent-notices .agent-icon-button { background: transparent; border: 0; box-shadow: none; }
+body.agent-portal .agent-notices :is(.agent-icon-button:hover,[data-notice-pause][aria-pressed="true"]) { background: #eaf3ff; }
+body.agent-portal .agent-notice-body blockquote { border-color: #9bbde8; }
+body.agent-portal :is(.agent-modal,.agent-secret-dialog,.agent-purchase-dialog,.agent-notice-dialog) { border-color: var(--agent-line-strong); border-radius: 10px; background: var(--agent-surface); box-shadow: var(--agent-relay-overlay-shadow); }
+body.agent-portal :is(.agent-purchase-dialog-actions,.agent-notice-dialog-foot) { background: var(--agent-surface-soft); border-color: var(--agent-line); }
+body.agent-portal .workspace-drawer { background: var(--agent-surface); border-color: var(--agent-line-strong); box-shadow: var(--agent-relay-overlay-shadow); }
+body.agent-portal :focus-visible { outline-color: var(--agent-primary); }
+@media (max-width: 767px) {
+    body.agent-portal .agent-page-head h1 { font-size: 23px; }
+    body.agent-portal :is(.workspace-summary,.agent-stat-grid) { padding: 18px; }
+    body.agent-portal :is(.workspace-summary > span,.agent-stat-card) { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--agent-line); }
+    body.agent-portal :is(.workspace-summary > span:last-child,.agent-stat-card:last-child) { padding-bottom: 0; border-bottom: 0; }
+    body.agent-portal .agent-level-metrics > div { padding-inline: 10px; }
+    body.agent-portal .agent-level-metrics > div:first-child { padding-left: 0; }
+    body.agent-portal .agent-level-metrics > div:last-child { padding-right: 0; }
+    body.agent-portal .agent-level-metrics strong { font-size: 26px; }
+}
+
+/* Apple-inspired system palette: neutral surfaces, blue actions, quiet depth. */
+body.agent-portal {
+    --agent-canvas: #f5f5f7;
+    --agent-surface: #ffffff;
+    --agent-surface-soft: #f2f2f7;
+    --agent-ink: #1d1d1f;
+    --agent-ink-soft: #424245;
+    --agent-muted: #6e6e73;
+    --agent-line: #d2d2d7;
+    --agent-line-strong: #b8b8bd;
+    --agent-border: var(--agent-line);
+    --agent-primary: #0071e3;
+    --agent-primary-soft: #eaf3ff;
+    --agent-success: #248a3d;
+    --agent-success-soft: #eaf7ee;
+    --agent-warning: #9a6700;
+    --agent-warning-soft: #fff7df;
+    --agent-relay-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.045);
+    --agent-relay-overlay-shadow: 0 18px 48px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.08);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "PingFang SC", sans-serif;
+    background: var(--agent-canvas);
+    color: var(--agent-ink);
+}
+body.agent-portal .agent-sidebar { background: rgba(255,255,255,.92); border-right-color: var(--agent-line); box-shadow: 1px 0 12px rgba(0,0,0,.035); }
+body.agent-portal .agent-nav-link { color: var(--agent-ink-soft); }
+body.agent-portal .agent-nav-link:hover { background: var(--agent-surface-soft); color: var(--agent-primary); }
+body.agent-portal .agent-nav-link.active { border-color: #c7dcf7; background: var(--agent-primary-soft); color: var(--agent-primary); box-shadow: inset 0 1px rgba(255,255,255,.9); }
+body.agent-portal .agent-nav-link.active::before { background: var(--agent-primary); }
+body.agent-portal .agent-brand { border-bottom-color: var(--agent-line); }
+body.agent-portal .agent-sidebar-account { background: var(--agent-surface-soft); border-color: var(--agent-line); }
+body.agent-portal :is(.agent-card:not(.agent-card-flush),.agent-card-flush,.agent-settings,.agent-product-showcase,.agent-purchase-account,.agent-membership-card,.agent-upgrade-card,.agent-tier,.agent-pricing-card) { border-color: var(--agent-line); background: var(--agent-surface); box-shadow: var(--agent-relay-shadow); }
+body.agent-portal :is(.agent-btn-primary,.agent-page-link.active) { background: var(--agent-primary); border-color: #0066cc; }
+body.agent-portal .agent-btn-primary:hover { background: #0077ed; }
+body.agent-portal :is(.agent-btn-secondary,.agent-icon-button,.agent-input-button,.agent-page-link) { border-color: var(--agent-line-strong); background: var(--agent-surface); color: var(--agent-ink-soft); }
+body.agent-portal :is(.agent-btn-secondary,.agent-icon-button,.agent-input-button):hover { border-color: #8db9e8; background: var(--agent-primary-soft); color: var(--agent-primary); }
+body.agent-portal :is(.agent-input,.agent-select) { border-color: var(--agent-line-strong); background: var(--agent-surface); box-shadow: inset 0 1px 2px rgba(0,0,0,.035), 0 1px rgba(255,255,255,.9); }
+body.agent-portal .agent-table th { background: #f2f2f7; border-color: var(--agent-line); }
+body.agent-portal .agent-table tbody tr:nth-child(even) { background: #fafafd; }
+body.agent-portal .agent-table tbody tr:hover { background: var(--agent-primary-soft); }
+body.agent-portal :is(.agent-modal,.agent-secret-dialog,.agent-purchase-dialog,.agent-notice-dialog,.agent-pricing-dialog) { border-color: var(--agent-line); background: var(--agent-surface); box-shadow: var(--agent-relay-overlay-shadow); }
+body.agent-portal .agent-notice { border-color: var(--agent-line); background: var(--agent-surface); color: var(--agent-ink-soft); box-shadow: var(--agent-relay-shadow); }
+body.agent-portal .agent-notice-warning { border-color: #e5d39b; background: #fffaf0; }
+body.agent-portal .agent-badge-success { border-color: #b7dfc0; background: var(--agent-success-soft); color: var(--agent-success); }
+body.agent-portal .agent-modal-backdrop { background: rgba(0,0,0,.28); backdrop-filter: blur(4px); }
+body.agent-portal .agent-modal { border-color: var(--agent-line); background: var(--agent-surface); box-shadow: var(--agent-relay-overlay-shadow); }
+
+/* Product cards and modal controls for customer pricing. */
+.agent-pricing-head { align-items: end; }
+.agent-pricing-head-meta { display: flex; align-items: center; gap: 12px; color: var(--agent-muted); font-size: 12px; }
+.agent-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: stretch; }
+.agent-pricing-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; border: 1px solid var(--agent-line); border-radius: 14px; background: var(--agent-surface); box-shadow: var(--agent-relay-shadow); transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
+.agent-pricing-card:hover { border-color: #a8c9ed; transform: translateY(-2px); box-shadow: 0 3px 4px rgba(0,0,0,.035), 0 12px 28px rgba(0,0,0,.07); }
+.agent-pricing-card-top, .agent-pricing-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.agent-pricing-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; color: var(--agent-primary); background: var(--agent-primary-soft); }
+.agent-pricing-card-title { margin: 18px 0 14px; min-width: 0; }
+.agent-pricing-card-title h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
+.agent-pricing-card-title span { display: block; margin-top: 4px; color: var(--agent-muted); font-size: 11px; }
+.agent-pricing-values { display: grid; gap: 8px; margin: 0; }
+.agent-pricing-values div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--agent-line); }
+.agent-pricing-values dt { color: var(--agent-muted); font-size: 12px; }
+.agent-pricing-values dd { margin: 0; color: var(--agent-ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.agent-pricing-card-foot { align-items: end; flex-wrap: wrap; margin-top: auto; padding-top: 18px; }
+.agent-pricing-card-foot span { display: block; color: var(--agent-muted); font-size: 11px; }
+.agent-pricing-card-foot strong { display: block; margin-top: 3px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.agent-pricing-card-rule { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--agent-surface-soft); color: var(--agent-muted); font-size: 11px; }
+.agent-pricing-empty { grid-column: 1 / -1; padding: 60px 20px; border: 1px dashed var(--agent-line-strong); border-radius: 14px; background: rgba(255,255,255,.62); text-align: center; color: var(--agent-muted); }
+.agent-pricing-empty-icon { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 12px; background: var(--agent-primary-soft); color: var(--agent-primary); }
+.agent-pricing-empty strong { display: block; color: var(--agent-ink); }
+.agent-pricing-empty p { margin: 5px 0 0; font-size: 12px; }
+.agent-pricing-dialog { width: min(92vw, 480px); max-width: 480px; max-height: min(720px, calc(100dvh - 32px)); overflow: auto; overscroll-behavior: contain; padding: 24px; border: 1px solid var(--agent-line); border-radius: 16px; }
+.agent-pricing-dialog::backdrop { background: rgba(0,0,0,.25); backdrop-filter: blur(4px); }
+.agent-pricing-dialog .agent-modal-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.agent-pricing-dialog .agent-modal-head h2 { margin: 0; font-size: 21px; }
+.agent-pricing-dialog-intro { margin: -6px 0 2px; color: var(--agent-muted); font-size: 12px; }
+.agent-pricing-dialog .agent-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--agent-line); }
+.agent-pricing-reset { margin-top: 12px; border: 0; background: transparent; color: var(--agent-muted); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.agent-pricing-reset:hover { color: var(--agent-primary); }
+.agent-cdk-redemptions-empty { border-top: 1px solid var(--agent-line); }
+.agent-form > .agent-form-error { grid-column: 1 / -1; }
+@media (max-width: 680px) { .agent-pricing-head { align-items: flex-start; flex-direction: column; } .agent-pricing-head-meta { width: 100%; justify-content: space-between; } .agent-pricing-dialog { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) {
+    body.agent-portal :is(.agent-btn,.agent-icon-button,.agent-input-button,.agent-page-link,.agent-nav-link,.agent-sidebar,.agent-workspace,.agent-membership-card,.agent-upgrade-card,.agent-tier,.agent-product-showcase,.agent-pricing-card,.agent-pricing-dialog) { transition: none; }
+    body.agent-portal :is(.agent-main > .agent-page-head,.agent-membership-card,.agent-level-overview,.agent-tier,.agent-purchase-account,.agent-product-showcase,.agent-catalog-empty,.agent-level-goal-track > span,.agent-pricing-dialog) { animation: none; }
+    body.agent-portal .agent-pricing-card:hover { transform: none; }
+}
+
+/* Keep the relay workspace neutral. Green remains reserved for success states. */
+body.agent-portal .agent-breadcrumb svg { color: var(--agent-muted); }
+body.agent-portal .agent-btn-primary { box-shadow: inset 0 1px #ffffff26, 0 2px 3px #0000000b; }
+body.agent-portal .agent-btn-primary:hover { box-shadow: inset 0 1px #ffffff26, 0 3px 8px #00000012; }
+body.agent-portal :is(.agent-btn,.agent-icon-button):active:not(:disabled) { box-shadow: inset 0 2px 4px #00000014; }
+body.agent-portal :is(.agent-input,.agent-select):focus { border-color: var(--agent-primary); outline-color: #0071e32b; }
+body.agent-portal .agent-input::placeholder { color: #86868b; }
+body.agent-portal :is(.agent-product-showcase,.agent-tier):hover { border-color: #a8c9ed; }
+body.agent-portal .agent-badge-info { border-color: #c7dcf7; background: #eaf3ff; color: #0066cc; }
+body.agent-portal .agent-purchase-account > .agent-btn { border-color: #c7dcf7; background: #eaf3ff; color: #0066cc; }
+body.agent-portal .agent-catalog-empty-icon { border-color: #c7dcf7; background: #eaf3ff; color: #0071e3; }
+body.agent-portal .agent-membership-caption > span:last-child,
+body.agent-portal .agent-level-rank { border-color: #c7dcf7; background: #eaf3ff; color: #0066cc; }
+body.agent-portal .agent-level-goal-track { background: #e5e7eb; }
+body.agent-portal .agent-tier[data-current="true"] { border-color: #c7dcf7; border-top-color: #0071e3; }
+body.agent-portal .agent-tier-single .agent-tier { border-left-color: #0071e3; }
+body.agent-portal :is(.agent-delivery-row,.agent-notice) { border-color: #d8e8fb; background: #f5f9ff; color: #424245; }
+body.agent-portal .agent-notice-bar { border-color: #c7dcf7; border-left-color: #0071e3; background: #eaf3ff; color: #424245; }
+body.agent-portal :is(.agent-notice-label,.agent-notice-label svg,.agent-notice-preview > svg,.agent-notices .agent-icon-button) { color: #0071e3; }
+body.agent-portal .agent-notices :is(.agent-icon-button:hover,[data-notice-pause][aria-pressed="true"]) { background: #eaf3ff; }
+body.agent-portal .agent-notice-body blockquote { border-color: #9bbde8; }
+body.agent-portal .agent-membership-link:hover,
+body.agent-portal .agent-purchase-account .agent-balance-link:hover { color: #0066cc; }
+
+/* Pricing cards stay compact on small screens and honor reduced-motion preferences. */
+@media (max-width: 860px) {
+    .agent-pricing-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+}
+@media (max-width: 560px) {
+    .agent-pricing-card { padding: 16px; border-radius: 12px; }
+    .agent-pricing-card-foot { align-items: stretch; flex-direction: column; }
+    .agent-pricing-card-foot .agent-btn { width: 100%; }
+    .agent-pricing-dialog { width: calc(100vw - 24px); max-width: none; margin: auto; padding: 20px; border-radius: 14px; }
+    .agent-pricing-dialog .agent-modal-actions { position: sticky; bottom: -20px; margin-inline: -20px; padding: 14px 20px 0; background: var(--agent-surface); }
+}

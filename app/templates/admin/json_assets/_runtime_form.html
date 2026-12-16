@@ -1,0 +1,45 @@
+<form class="workspace-runtime-form" data-runtime-form>
+  <nav class="workspace-runtime-tabs" role="tablist" aria-label="运行配置">
+    {% for key, label in [('register','注册配置'),('proxy','网络代理'),('sms','SMS 接码')] %}
+    <button type="button" id="runtime-tab-{{ key }}" role="tab" aria-controls="runtime-panel-{{ key }}" data-runtime-tab="{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}">{{ label }}</button>
+    {% endfor %}
+  </nav>
+  <fieldset id="runtime-panel-register" data-runtime-panel="register" role="tabpanel" aria-labelledby="runtime-tab-register">
+    <div class="form-group"><label for="runtime-executor">执行器</label><select id="runtime-executor" name="executor" class="form-control"><option value="unconfigured">未接入</option><option value="browser">内建浏览器引擎（Camoufox）</option></select></div>
+    <div class="form-group"><label for="runtime-concurrency">默认并发</label><input id="runtime-concurrency" class="form-control" name="concurrency" type="number" min="1" max="20" value="1" required></div>
+    <div class="form-group"><label for="runtime-add-phone-concurrency">补授权/接码批内并发</label><input id="runtime-add-phone-concurrency" class="form-control" name="add_phone_concurrency" type="number" min="1" max="10" value="3"></div>
+    <div class="form-group"><label for="runtime-op-concurrency">并行任务批次数</label><input id="runtime-op-concurrency" class="form-control" name="account_op_concurrency" type="number" min="1" max="10" value="3"></div>
+    <div class="form-group"><label for="runtime-email-timeout">邮箱接码超时（秒）</label><input id="runtime-email-timeout" class="form-control" name="email_timeout" type="number" min="30" max="900" value="180" required></div>
+    <div class="form-group"><label for="runtime-attempts">最多执行次数</label><input id="runtime-attempts" class="form-control" name="max_attempts" type="number" min="1" max="10" value="3" required></div>
+    <div class="form-group"><label for="runtime-retry-delay">重试间隔（秒）</label><input id="runtime-retry-delay" class="form-control" name="retry_delay" type="number" min="5" max="3600" value="30" required></div>
+  </fieldset>
+  <fieldset id="runtime-panel-proxy" data-runtime-panel="proxy" role="tabpanel" aria-labelledby="runtime-tab-proxy" hidden>
+    <div class="form-group"><label for="runtime-proxy-mode">网络出口</label><select id="runtime-proxy-mode" class="form-control" name="proxy_mode"><option value="direct">直连</option><option value="static">静态代理池</option><option value="dynamic">动态代理通道</option></select></div>
+    <div data-proxy-modes="static" hidden>
+    <div class="form-group"><label for="runtime-proxy-url">固定代理地址</label><input id="runtime-proxy-url" class="form-control" name="proxy_url" type="password" data-runtime-secret autocomplete="new-password"><label class="checkbox-label"><input type="checkbox" name="clear_proxy_url">清除已保存地址</label></div>
+    <div class="form-group"><label for="runtime-proxy-pool">静态代理池（每行一条）</label><textarea id="runtime-proxy-pool" class="form-control" name="proxy_pool" rows="3" data-runtime-secret></textarea><label class="checkbox-label"><input type="checkbox" name="clear_proxy_pool">清除已保存代理池</label></div>
+    </div>
+    <div data-proxy-modes="dynamic" hidden>
+    <div class="form-group"><label for="runtime-dynamic-proxy">动态代理提取地址</label><input id="runtime-dynamic-proxy" class="form-control" name="dynamic_proxy_url" type="password" data-runtime-secret autocomplete="new-password"><label class="checkbox-label"><input type="checkbox" name="clear_dynamic_proxy_url">清除已保存提取地址</label></div>
+    </div>
+    <div data-proxy-modes="static,dynamic" hidden>
+    <div class="form-group"><label for="runtime-proxy-user">认证用户名</label><input id="runtime-proxy-user" class="form-control" name="proxy_username" maxlength="255" autocomplete="off"></div>
+    <div class="form-group"><label for="runtime-proxy-password">认证密码</label><input id="runtime-proxy-password" class="form-control" name="proxy_password" type="password" data-runtime-secret autocomplete="new-password"><label class="checkbox-label"><input type="checkbox" name="clear_proxy_password">清除已保存密码</label></div>
+    <div class="form-group"><label for="runtime-proxy-lease">代理租期（秒）</label><input id="runtime-proxy-lease" class="form-control" name="proxy_lease_seconds" type="number" min="30" max="86400" value="300" required></div>
+    </div>
+  </fieldset>
+  <fieldset id="runtime-panel-sms" data-runtime-panel="sms" role="tabpanel" aria-labelledby="runtime-tab-sms" hidden>
+    <div class="form-group"><label for="runtime-sms-platform">SMS 通道</label><select id="runtime-sms-platform" class="form-control" name="sms_platform"><option value="disabled">不使用 SMS</option><option value="custom">自定义通道</option><option value="smsbower">SMSBower</option><option value="herosms">HeroSMS</option></select></div>
+    <div data-sms-fields hidden>
+    <div class="form-group"><label for="runtime-sms-url">服务地址</label><input id="runtime-sms-url" class="form-control" name="sms_base_url" type="url" maxlength="2000"></div>
+    <div class="form-group"><label for="runtime-sms-key">API 密钥</label><input id="runtime-sms-key" class="form-control" name="sms_api_key" type="password" data-runtime-secret autocomplete="new-password"><label class="checkbox-label"><input type="checkbox" name="clear_sms_api_key">清除已保存密钥</label></div>
+    <div class="form-group"><label for="runtime-sms-service">服务代码</label><input id="runtime-sms-service" class="form-control" name="sms_service" maxlength="128"></div>
+    <div class="form-group"><label for="runtime-sms-country">国家代码</label><input id="runtime-sms-country" class="form-control" name="sms_country" maxlength="128"></div>
+    <div class="form-group"><label for="runtime-sms-price">单次价格上限（通道计价单位）</label><input id="runtime-sms-price" class="form-control" name="sms_max_price" type="number" step="0.001" min="0" max="1000" value="0" required></div>
+    <div class="form-group"><label for="runtime-sms-budget">单任务预算（通道计价单位）</label><input id="runtime-sms-budget" class="form-control" name="sms_budget" type="number" step="0.001" min="0" max="100000" value="0" required></div>
+    <div class="form-group"><label for="runtime-sms-timeout">接码等待时间（秒）</label><input id="runtime-sms-timeout" class="form-control" name="sms_timeout" type="number" min="30" max="900" value="180" required></div>
+    </div>
+  </fieldset>
+  <p class="workspace-form-status" data-runtime-status role="status"></p>
+  <button type="submit" class="btn btn-primary" disabled>保存运行配置</button>
+</form>

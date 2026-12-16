@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>下载前确认 - GPT TEAM</title>
+<link rel="stylesheet" href="/static/css/customer-actions.css">
+<style>
+.confirmation-format{display:flex;flex-direction:column;gap:8px;margin:14px 0;padding:12px 14px;border:1px solid var(--border,#d9e2ec);border-radius:8px;background:var(--surface,#fff)}
+.confirmation-format .format-label{font-size:13px;color:var(--muted,#64748b)}
+.confirmation-format .format-option{display:flex;align-items:center;gap:8px;font-size:14px}
+</style></head>
+<body class="download-confirm-page">
+<main class="download-confirm-main">
+  <a class="download-brand" href="/">GPT TEAM</a>
+  <h1>下载前确认</h1>
+  <dl class="confirmation-subject"><dt>账号</dt><dd>{{ confirmation.subject.email }}</dd><dt>商品</dt><dd>{{ confirmation.subject.product_name }}</dd><dt>文件</dt><dd>{{ '修复后的 JSON' if confirmation.subject.action == 'repair_download' else '成品 JSON' }}</dd></dl>
+  <ol class="confirmation-notice">{% for line in confirmation.notice %}<li>{{ line }}</li>{% endfor %}</ol>
+  <form id="downloadConfirmForm">
+    <div class="confirmation-format">
+      <span class="format-label">下载格式</span>
+      <label class="format-option"><input type="radio" name="download-format" value="cpa" checked> CPA 格式（Codex CLI 可直接使用）</label>
+      <label class="format-option"><input type="radio" name="download-format" value="sub2api"> sub2api 格式</label>
+    </div>
+    <label class="confirmation-check"><input type="checkbox" id="downloadAccepted" required>我已核对账号并阅读以上内容</label>
+    <div class="confirmation-actions"><a href="/" class="customer-secondary">返回</a><button class="customer-primary" id="downloadConfirmButton" type="submit" disabled>确认并下载</button></div>
+  </form><p id="downloadResult" role="status"></p>
+</main>
+<script id="downloadConfirmationData" type="application/json">{{ confirmation|tojson }}</script>
+<script type="module" src="/static/js/customer-confirmation.js"></script>
+</body></html>

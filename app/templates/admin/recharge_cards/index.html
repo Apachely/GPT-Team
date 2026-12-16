@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% set active_page = 'agents' %}
+{% from "admin/agents/_module.html" import navigation, stat_cards %}
+{% block title %}充值卡批次 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ navigation('cards') }}
+    <div class="agent-admin-header">
+        <div>
+            <h1>充值卡批次</h1>
+            <p>充值到账户余额后可购买任意商品。新生成的卡号已加密保存，可随时查看和复制。</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-admin-open-form="#cardCreateForm">生成充值卡</button>
+    </div>
+    <section class="content-section workbench-panel">
+        <div class="section-header"><div><h3>会员端购卡入口</h3><p>这里与系统中心的“会员端购卡网址”同步，仅显示在会员充值页和会员商品目录。</p></div></div>
+        <form class="agent-admin-form-grid" method="post" action="/admin/recharge-cards/purchase-link" data-admin-form>
+            <div class="form-group" style="grid-column:1/-1;"><label for="rechargePurchaseUrl">充值卡购买链接</label><input class="form-control" id="rechargePurchaseUrl" name="purchase_url" type="url" maxlength="2000" value="{{ purchase_url|default('', true) }}" placeholder="https://example.com/buy"><small class="form-help">留空并保存即关闭购卡入口；会员不能自行发行充值卡。</small></div>
+            <div class="agent-admin-actions"><button type="submit" class="btn btn-primary">保存购卡入口</button>{% if purchase_url %}<a class="btn btn-secondary" href="{{ purchase_url }}" target="_blank" rel="noopener noreferrer">测试打开</a>{% endif %}</div>
+        </form>
+    </section>
+    {{ stat_cards(card_stats|default([], true)) }}
+    <section class="content-section workbench-panel">
+        <div class="table-container agent-admin-mobile-cards">
+            <table class="data-table recharge-batch-table">
+                <thead><tr><th>批次号</th><th>单张面额</th><th>数量</th><th>未使用</th><th>已使用</th><th>有效期</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody>
+                {% for batch in batches|default([], true) %}
+                    <tr>
+                        <td data-label="批次号"><code>{{ batch.batch_no }}</code></td>
+                        <td data-label="单张面额">{{ '%.2f'|format(batch.amount / 100) }} 元</td>
+                        <td data-label="数量">{{ batch.quantity }}</td>
+                        <td data-label="未使用">{{ batch.unused_count }}</td>
+                        <td data-label="已使用">{{ batch.used_count }}</td>
+                        <td data-label="有效期">{{ batch.expires_at.strftime('%Y-%m-%d %H:%M') if batch.expires_at else '永久有效' }}</td>
+                        <td data-label="状态">{{ batch.status_label }}</td>
+                        <td data-label="操作"><div class="agent-admin-actions recharge-card-actions"><button type="button" class="btn btn-sm btn-secondary" data-admin-card-list data-url="/admin/recharge-cards/batches/{{ batch.id }}/cards">查看与复制卡号</button>{% if batch.status == 'active' %}<button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/recharge-cards/batches/{{ batch.id }}/disable" data-message="禁用该批次及其全部未使用卡吗？">禁用批次</button>{% endif %}</div></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="8"><div class="empty-state"><p>暂无充值卡批次。</p></div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="form-help agent-admin-list-note">升级前生成的历史卡未保存可恢复明文，无法再次显示；新卡不受影响。</p>
+        <div class="agent-admin-actions">共 {{ pagination.total }} 批 · 第 {{ pagination.current_page }} / {{ pagination.total_pages }} 页
+            {% if pagination.current_page > 1 %}<a class="btn btn-secondary" href="{{ previous_page_url }}">上一页</a>{% endif %}
+            {% if pagination.current_page < pagination.total_pages %}<a class="btn btn-secondary" href="{{ next_page_url }}">下一页</a>{% endif %}
+        </div>
+    </section>
+</div>
+
+<div id="cardCreateForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cardCreateTitle">
+        <div class="modal-header"><h3 id="cardCreateTitle">生成充值卡</h3><button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button></div>
+        <div class="modal-body">
+            <form id="cardCreateBody" class="agent-admin-form-grid" method="post" action="/admin/recharge-cards" data-admin-form>
+                <div class="form-group"><label for="rcAmountYuan">单张面额（元）</label><input class="form-control" id="rcAmountYuan" type="number" min="0.01" step="0.01" placeholder="例如 100" required></div>
+                <input type="hidden" name="amount" id="rcAmountMinor">
+                <div class="form-group"><label for="rcQuantity">生成数量</label><input class="form-control" id="rcQuantity" name="quantity" type="number" min="1" max="1000" value="1" required></div>
+                <div class="form-group"><label for="rcExpiryMode">有效期</label><select class="form-control" id="rcExpiryMode" name="expiry_mode"><option value="permanent" selected>永久有效</option><option value="scheduled">指定过期时间</option></select></div>
+                <div class="form-group" id="rcExpiresGroup" hidden><label for="rcExpiresAt">过期时间</label><input class="form-control" id="rcExpiresAt" name="expires_at" type="datetime-local" disabled></div>
+            </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="cardCreateBody" class="btn btn-primary">生成充值卡</button></div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>
+{% endblock %}

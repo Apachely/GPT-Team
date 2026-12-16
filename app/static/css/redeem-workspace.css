@@ -1,0 +1,31 @@
+body.redeem-page.redeem-workspace { margin: 0; background: #fafbfa; color: #28342c; min-height: 100dvh; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+.redeem-page.redeem-workspace *, .redeem-page.redeem-workspace *::before, .redeem-page.redeem-workspace *::after { box-sizing: border-box; letter-spacing: 0; }
+.redeem-page.redeem-workspace [hidden] { display: none !important; }
+.redeem-brand-bar { display: flex; align-items: center; gap: 12px; padding: 22px 32px; border-bottom: 1px solid #e6eae6; background: #fff; }
+.redeem-brand-bar img { width: 36px; height: 36px; object-fit: contain; }
+.redeem-brand-bar strong { font-size: 18px; }
+.redeem-page.redeem-workspace .redeem-action-column { width: min(100% - 40px, 560px); margin: 72px auto 40px; display: block; padding: 0; }
+.redeem-page-heading h1 { font-size: 28px; margin: 0 0 28px; font-weight: 650; line-height: 1.35; }
+.redeem-page.redeem-workspace .main-shell { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.redeem-page.redeem-workspace .top-nav-tabs { margin-bottom: 28px; padding: 0; border: 0; border-bottom: 1px solid #dce3dd; background: none; box-shadow: none; border-radius: 0; }
+.redeem-page.redeem-workspace .top-tab { border-radius: 0; color: #66746a; font-size: 14px; min-height: 44px; }
+.redeem-page.redeem-workspace .top-tab.active { color: #17694b; background: transparent; box-shadow: none; }
+.redeem-page.redeem-workspace .tab-indicator { border-radius: 0; background: #17694b; height: 2px; top: auto; bottom: -1px; }
+.redeem-page.redeem-workspace .step, .redeem-page.redeem-workspace .tab-panel { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.redeem-page.redeem-workspace .form-input { border-radius: 6px; background: #fff; border: 1px solid #d9e1da; color: #26372c; box-shadow: none; min-height: 48px; font-size: 15px; }
+.redeem-page.redeem-workspace .form-input:focus { border-color: #258460; outline: 3px solid #2584601a; }
+.redeem-page.redeem-workspace .btn { min-height: 44px; border-radius: 6px; font-size: 14px; transition: background-color 160ms, transform 160ms; box-shadow: none; }
+.redeem-page.redeem-workspace .btn-primary { background: #17694b; border-color: #17694b; color: #fff; }
+.redeem-page.redeem-workspace .btn-primary:hover { background: #10563b; }
+.redeem-page.redeem-workspace .btn:active { transform: translateY(1px); }
+.redeem-page.redeem-workspace #verifyBtn { width: 100%; }
+.redeem-page.redeem-workspace .card-purchase-link { color: #17694b; }
+.redeem-page.redeem-workspace .announcement-top { position: relative; top: auto; left: auto; transform: none; width: 100%; border-radius: 0; background: #eef4ef; color: #365140; border: 0; box-shadow: none; margin: 0; }
+.redeem-page.redeem-workspace .result-shell { padding: 0; }
+@media (max-width: 600px) {
+    .redeem-brand-bar { padding: 18px 20px; }
+    .redeem-page.redeem-workspace .redeem-action-column { margin-top: 36px; }
+    .redeem-page-heading h1 { font-size: 24px; }
+    .redeem-page.redeem-workspace .warranty-query-row { display: flex; flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .redeem-page.redeem-workspace .btn { transition: none; } }

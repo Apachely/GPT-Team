@@ -1,0 +1,29 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_public_page = true %}
+{% block agent_styles %}
+<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">
+<link rel="stylesheet" href="/static/css/agent-auth-animated.css?v={{ app_version|default('dev', true) }}-layout3">
+{% endblock %}
+{% block public_content %}
+<div class="auth-layout" data-auth-layout>
+    <aside class="auth-visual" aria-label="会员平台">
+        <div class="auth-light-rays" data-auth-light-rays aria-hidden="true"></div>
+        <a class="auth-brand" href="/agent/login"><img src="{{ site_logo|default('/static/brand/black-cat-logo.png', true) }}" alt=""><span>{{ site_name|default('运营平台', true) }}</span></a>
+        <div class="auth-characters" data-auth-characters data-mode="idle" aria-hidden="true">
+            <div class="auth-character character-tall"><div class="character-face"><span class="character-eye"><i></i></span><span class="character-eye"><i></i></span><span class="character-mouth"></span></div></div>
+            <div class="auth-character character-dark"><div class="character-face"><span class="character-eye"><i></i></span><span class="character-eye"><i></i></span><span class="character-mouth"></span></div></div>
+            <div class="auth-character character-coral"><div class="character-face"><span class="character-eye"><i></i></span><span class="character-eye"><i></i></span><span class="character-mouth"></span></div></div>
+            <div class="auth-character character-gold"><div class="character-face"><span class="character-eye"><i></i></span><span class="character-eye"><i></i></span><span class="character-mouth"></span></div></div>
+        </div>
+    </aside>
+    <section class="auth-form-panel" aria-labelledby="authTitle">
+        <div class="auth-form-content">{% block auth_content %}{% endblock %}</div>
+        <footer class="auth-version" aria-label="当前版本">v{{ app_version|default('') }}</footer>
+    </section>
+</div>
+{% endblock %}
+{% block presentation_scripts %}
+<script src="/static/js/public-light-rays.js?v={{ app_version|default('dev', true) }}-shared1" defer></script>
+<script src="/static/js/agent-auth-background.js?v={{ app_version|default('dev', true) }}-redeem1" defer></script>
+<script src="/static/js/agent-auth-motion.js?v={{ app_version|default('dev', true) }}-animated1" defer></script>
+{% endblock %}

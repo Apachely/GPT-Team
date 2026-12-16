@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set active_page = 'agents' %}
+{% from "admin/agents/_module.html" import navigation, pager %}
+{% block title %}钱包账本 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ navigation('ledger') }}
+    <div class="agent-admin-header"><div><h1>钱包账本</h1><p>查看会员余额的充值、采购、佣金、退款与调账明细。</p></div></div>
+    <section class="content-section workbench-panel">
+        <form class="agent-admin-filters" method="get" action="/admin/wallet-ledger">
+            <div class="form-group"><label>会员 ID</label><input class="form-control" name="agent_id" type="number" min="1" value="{{ filters.agent_id|default('', true) }}" placeholder="全部会员"></div>
+            <div class="form-group"><label>流水类型</label><select class="form-control" name="ledger_type"><option value="">全部流水</option>{% for value, label in ledger_type_options.items() %}<option value="{{ value }}" {% if filters.ledger_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label>关联业务</label><select class="form-control" name="reference_type"><option value="">全部业务</option>{% for value, label in reference_type_options.items() %}<option value="{{ value }}" {% if filters.reference_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+            <div class="agent-admin-filter-actions"><button class="btn btn-primary">筛选</button><a class="btn btn-secondary" href="/admin/wallet-ledger">重置</a></div>
+        </form>
+    </section>
+    <section class="content-section workbench-panel">
+        <div class="table-container"><table class="data-table"><thead><tr><th>时间</th><th>会员</th><th>变动金额（元）</th><th>变更后余额（元）</th><th>流水类型</th><th>关联业务</th><th>说明</th></tr></thead><tbody>{% for row in ledger|default([], true) %}<tr><td>{{ row.created_at_display }}</td><td>{{ row.agent_name }}</td><td class="{% if row.amount > 0 %}agent-amount-positive{% elif row.amount < 0 %}agent-amount-negative{% endif %}">{{ row.amount_yuan }}</td><td>{{ row.balance_after_yuan }}</td><td>{{ row.ledger_type_label }}</td><td>{{ row.reference_display }}</td><td>{{ row.description|default('—', true) }}</td></tr>{% else %}<tr><td colspan="7">暂无流水。</td></tr>{% endfor %}</tbody></table></div>
+        {{ pager(pagination, '/admin/wallet-ledger') }}
+    </section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

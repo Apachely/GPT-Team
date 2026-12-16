@@ -1,0 +1,1 @@
+var e=(e,t,n,r=130)=>({key:e,label:t,type:n,minWidth:r});export{e as t};

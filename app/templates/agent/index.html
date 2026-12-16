@@ -1,0 +1,28 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'dashboard' %}
+{% from "agent/_macros.html" import money, status_badge, pager %}
+{% block title %}工作台 - 客户工作台{% endblock %}
+{% block content %}
+{% set summary = agent_summary|default({}) %}
+<div class="agent-page-head"><div><h1>欢迎回来，{{ summary.display_name|default('客户用户', true) }}</h1><p>这里汇总您的资金、订单与网络经营情况。</p><div class="agent-uuid-line"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2h-2V9a6 6 0 0 0-6-6Z"></path><path d="M8 12V9a4 4 0 0 1 8 0v3"></path></svg>客户编号</span><code>{{ summary.agent_no|default('待生成', true) }}</code><button type="button" data-copy-value="{{ summary.agent_no|default('', true) }}" aria-label="复制客户编号" title="复制客户编号"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></button></div></div><div class="agent-page-actions"><a class="agent-btn agent-btn-primary" href="/agent/recharge">立即充值</a><a class="agent-btn agent-btn-secondary" href="/agent/products">浏览商品</a></div></div>
+<div class="agent-stat-grid">
+    <article class="agent-stat-card"><span class="agent-stat-label">可用余额</span><div class="agent-stat-value">{{ money(summary.balance_minor|default(0, true), '可用余额') }}</div><div class="agent-stat-meta">充值后可用于采购商品</div></article>
+    <article class="agent-stat-card agent-stat-success"><span class="agent-stat-label">累计采购金额</span><div class="agent-stat-value">{{ money(summary.purchase_total_minor|default(0, true), '累计采购金额') }}</div><div class="agent-stat-meta">含已完成订单</div></article>
+    <article class="agent-stat-card"><span class="agent-stat-label">待处理订单</span><div class="agent-stat-value">{{ summary.pending_order_count|default(0, true) }}<small>笔</small></div><div class="agent-stat-meta">查看订单中的最新处理进度</div></article>
+</div>
+<div class="agent-grid agent-grid-2">
+    <section class="agent-card"><div class="agent-card-head"><div><h2>近期订单</h2><p>最新采购与交付记录</p></div><a class="agent-link" href="/agent/orders">查看全部</a></div>
+        {% set orders = recent_orders|default([], true) %}{% if orders %}<div class="agent-table-wrap agent-mobile-cards"><table class="agent-table"><thead><tr><th>订单号</th><th>商品</th><th>金额</th><th>状态</th></tr></thead><tbody>{% for order in orders[:5] %}<tr><td data-label="订单号"><a class="agent-link" href="/agent/orders/{{ order.id }}">{{ order.order_no|default('待生成', true) }}</a></td><td data-label="商品">{{ order.product_name|default('商品', true) }}</td><td data-label="金额">{{ money(order.amount_minor|default(0, true)) }}</td><td data-label="状态">{{ status_badge(order.status, order.status_label|default('处理中', true)) }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="agent-empty"><strong>还没有订单</strong><p>完成首次采购后，订单会显示在这里。</p></div>{% endif %}
+    </section>
+    {% if summary.distribution_enabled %}<section class="agent-card"><div class="agent-card-head"><div><h2>分销概览</h2><p>直属客户与分润概览</p></div><a class="agent-link" href="/agent/network">查看客户</a></div>
+        <div class="agent-kv-list"><div><dt>分销状态</dt><dd>{{ summary.distribution_status_label|default('暂无直属客户', true) }}</dd></div><div><dt>直属客户</dt><dd>{{ summary.direct_descendant_count|default(0, true) }} 人</dd></div><div><dt>本月分润</dt><dd>{{ money(summary.month_commission_minor|default(0, true), '本月分润') }}</dd></div></div>
+        <div class="agent-divider"></div><a class="agent-invite-code" href="/agent/invites"><span>邀请码管理</span><strong>{% if summary.invite_code %}查看并复制完整邀请码{% else %}创建长期邀请码{% endif %}</strong><span class="agent-link">前往</span></a>
+    </section>{% endif %}
+</div>
+<div class="agent-grid agent-grid-3">
+    <a class="agent-card" href="/agent/profile"><div class="agent-card-head"><h2>个人资料</h2></div><p>查看和管理账号资料与账户安全。</p></a>
+    <a class="agent-card" href="/agent/recharge"><div class="agent-card-head"><h2>充值入账</h2><span class="agent-badge agent-badge-info">资金</span></div><p>使用充值卡增加余额。</p></a>
+    {% if summary.distribution_enabled %}<a class="agent-card" href="/agent/pricing"><div class="agent-card-head"><h2>客户定价</h2><span class="agent-badge agent-badge-success">标准售价</span></div><p>平台目录展示标准售价；可为直属客户配置成交规则。</p></a>{% endif %}
+    <a class="agent-card" href="/agent/ledger"><div class="agent-card-head"><h2>核对账本</h2><span class="agent-badge">对账</span></div><p>每笔余额变动均保留来源与时间。</p></a>
+</div>
+{% endblock %}

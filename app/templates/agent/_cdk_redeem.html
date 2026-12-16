@@ -1,0 +1,13 @@
+<section class="agent-card agent-redemption-card">
+    <div class="agent-card-head"><div><h2>卡密兑换</h2><p>充值卡、CDK 均可兑换，积分或商品将发放至当前账户。</p></div><i data-lucide="ticket" aria-hidden="true"></i></div>
+    <form class="agent-form" method="post" action="/agent/cdks/redeem" data-agent-form data-cdk-redeem>
+        <div class="agent-redemption-modes" role="group" aria-label="兑换方式">
+            <button type="button" data-cdk-mode="single" aria-pressed="true">单张兑换</button>
+            <button type="button" data-cdk-mode="batch" aria-pressed="false">批量兑换</button>
+        </div>
+        <div class="agent-field" data-cdk-single-field><label for="externalCdkCode">卡密 <span class="agent-required">*</span></label><div class="agent-input-action"><input id="externalCdkCode" name="code" class="agent-input" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="请输入完整卡密"><button type="button" class="agent-input-button" data-toggle-sensitive-input="externalCdkCode">显示</button></div></div>
+        <div class="agent-field" data-cdk-batch-field hidden><label for="batchCdkCodes">卡密 <span class="agent-required">*</span></label><textarea id="batchCdkCodes" class="agent-input" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="每行一张卡密，最多 20 张" data-cdk-batch-input disabled></textarea><p class="agent-field-help" data-cdk-batch-count>0 张卡密 · 每批最多 20 张</p></div>
+        <div class="agent-form-actions"><button class="agent-btn agent-btn-primary" type="submit">确认兑换</button></div>
+        <div class="agent-redemption-results" data-cdk-batch-results hidden><p class="agent-redemption-progress" data-cdk-batch-progress role="status" aria-live="polite"></p><ol data-cdk-batch-rows></ol></div>
+    </form>
+</section>

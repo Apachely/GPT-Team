@@ -1,0 +1,37 @@
+{
+  "services": {
+    "app": {
+      "image": "${APP_IMAGE:-team-manage-refresh:4.1.19}",
+      "container_name": "team-manage-app",
+      "ports": [
+        "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8008}:${APP_PORT:-8008}"
+      ],
+      "volumes": [
+        "./data:/app/data",
+        "./.env:/app/.env:ro",
+        "./data/register-state:/app/app/data"
+      ],
+      "restart": "unless-stopped",
+      "init": true,
+      "pids_limit": 512,
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cap_drop": [
+        "ALL"
+      ],
+      "logging": {
+        "driver": "json-file",
+        "options": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      },
+      "environment": [
+        "DATABASE_URL=sqlite+aiosqlite:////app/data/team_manage.db",
+        "AGENT_LEGACY_UI=false",
+        "CSRF_PUBLIC_ORIGIN=${CSRF_PUBLIC_ORIGIN:-https://team.gptshop.xyz}"
+      ]
+    }
+  }
+}

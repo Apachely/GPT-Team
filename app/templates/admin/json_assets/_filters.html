@@ -1,0 +1,17 @@
+<form class="json-table-toolbar" method="get" action="/admin/json-assets">
+  <input type="hidden" name="section" value="{{ json_section }}">
+  <div class="json-search-field">
+    <label class="agent-sr-only" for="accountSearch">搜索{{ '邮箱' if json_section == 'mailbox_pool' else ('账号' if json_section == 'assets' else '任务') }}</label>
+    <input id="accountSearch" class="form-control" name="q" value="{{ json_query }}" placeholder="{{ '搜索邮箱或批次号' if json_section == 'mailbox_pool' else ('邮箱、资产编号或卡密' if json_section == 'assets' else '邮箱、任务编号或批次') }}">
+  </div>
+  <label class="agent-sr-only" for="accountStatus">状态</label>
+  <select id="accountStatus" name="{{ 'mailbox_status' if json_section == 'mailbox_pool' else 'status' }}" class="form-control">
+    <option value="">全部状态 · {{ json_list_total }}</option>
+    {% for value, label in json_status_options %}<option value="{{ value }}" data-json-status-label="{{ label }}" {% if json_status == value %}selected{% endif %}>{{ label }} · {{ json_job_status_counts.get(value, 0) }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn btn-secondary json-icon-button" title="搜索" aria-label="搜索"><i data-lucide="search" aria-hidden="true"></i></button>
+  {% if json_query or json_status %}<a class="btn btn-secondary json-icon-button" href="/admin/json-assets?section={{ json_section }}" title="清除筛选" aria-label="清除筛选"><i data-lucide="filter-x" aria-hidden="true"></i></a>{% endif %}
+  <span class="json-toolbar-spacer"></span>
+  {% if json_section == 'jobs' %}<span class="json-table-sync" data-json-table-sync role="status">自动更新</span>{% endif %}
+  <button type="button" class="btn btn-secondary json-icon-button" data-json-table-refresh title="刷新列表" aria-label="刷新列表"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+</form>

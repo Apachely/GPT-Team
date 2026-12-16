@@ -1,0 +1,1275 @@
+{% extends "base.html" %}
+{% from "admin/agents/_module.html" import admin_widgets %}
+
+{% block title %}系统设置 - 运营平台{% endblock %}
+
+{% block content %}
+<div class="team-dashboard-page settings-workspace-page">
+    <div class="settings-subnav">
+        {% for group, options in [
+            ('network', [('settings-runtime','生产运行配置'),('settings-proxy','系统出站代理'),('settings-smtp','邮件通道'),('settings-webhook','库存预警'),('settings-api-keys','API Keys')]),
+            ('site', [('settings-site-identity','站点信息'),('settings-card-purchase','购卡渠道'),('/admin/announcement','公告'),('settings-maintenance','维护模式'),('settings-delivery-mode','交付模式'),('settings-warranty','质保设置'),('settings-seat-safety','席位安全'),('settings-turnstile','Turnstile 人机验证'),('settings-agent-invites','管理员邀请码'),('settings-password','修改密码')]),
+            ('maintenance', [('settings-refresh','Token 预刷新'),('settings-team-auto-refresh','工作区同步'),('settings-warranty-auto-kick','成员维护'),('settings-log','日志级别'),('/admin/operation-logs','操作日志')])
+        ] %}
+        <div class="settings-subnav-group" data-group="{{ group }}"{% if not loop.first %} style="display:none;"{% endif %}>
+            <select class="form-control" data-settings-select aria-label="配置项目">
+                {% for target,label in options %}<option value="{{ target }}">{{ label }}</option>{% endfor %}
+            </select>
+        </div>
+        {% endfor %}
+    </div>
+
+
+<!-- 系统工具直接嵌入设置页，不再跳转独立页面。 -->
+<div class="settings-panel settings-embedded-tool" id="settings-agent-invites"><div class="agent-admin-module">{% include "admin/settings/_agent_invites_panel.html" %}</div></div>
+<div class="settings-panel settings-embedded-tool" id="settings-api-keys"><div class="agent-admin-module">{% include "admin/settings/_api_keys_panel.html" %}</div></div>
+<div class="settings-panel settings-embedded-tool smtp-page" id="settings-smtp"><div class="agent-admin-module">{% include "admin/settings/_smtp_panel.html" %}</div></div>
+{{ admin_widgets() }}
+
+<!-- 维护模式 -->
+<section class="content-section settings-panel" id="settings-maintenance">
+    <div class="section-header">
+        <h3>维护模式</h3>
+    </div>
+    <form id="maintenanceForm" class="settings-form">
+        <div class="maintenance-admin-callout">
+            <strong>前台维护页</strong>
+            <span>开启后，公开首页、兑换页和公开渠道页只显示维护信息；管理员后台、管理员登录和会员登录入口仍可访问。</span>
+        </div>
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="maintenanceEnabled" {% if maintenance_enabled %}checked{% endif %}>
+                <span>开启维护模式</span>
+            </label>
+        </div>
+        <div class="form-group">
+            <label for="maintenanceTitle">维护标题</label>
+            <input id="maintenanceTitle" class="form-control" type="text" maxlength="120"
+                value="{{ maintenance_title or '系统维护中' }}" placeholder="系统维护中">
+        </div>
+        <div class="form-group">
+            <label for="maintenanceMessage">维护说明</label>
+            <textarea id="maintenanceMessage" class="form-control" maxlength="2000" rows="5"
+                placeholder="系统正在进行维护升级，请稍后再试。">{{ maintenance_message or '系统正在进行维护升级，请稍后再试。' }}</textarea>
+        </div>
+        <div class="maintenance-admin-grid">
+            <div class="form-group">
+                <label for="maintenanceEta">预计恢复时间（可选）</label>
+                <input id="maintenanceEta" class="form-control" type="text" maxlength="120"
+                    value="{{ maintenance_eta or '' }}" placeholder="例如：今晚 23:30">
+            </div>
+            <div class="form-group">
+                <label for="maintenanceContact">联系信息（可选）</label>
+                <input id="maintenanceContact" class="form-control" type="text" maxlength="200"
+                    value="{{ maintenance_contact or '' }}" placeholder="例如：联系客服或加入通知群">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">保存维护模式</button>
+    </form>
+</section>
+
+<section class="content-section settings-panel" id="settings-runtime">
+    <div class="section-header"><h3>生产运行配置</h3></div>
+    <div class="settings-runtime-surface">{% include "admin/json_assets/_runtime_form.html" %}</div>
+</section>
+
+<!-- 代理配置 -->
+<div class="content-section settings-panel" id="settings-proxy">
+    <div class="section-header">
+        <h3>系统出站代理</h3>
+    </div>
+
+    <form id="proxyForm" class="settings-form">
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="proxyEnabled" name="enabled" {% if proxy_enabled %}checked{% endif %}>
+                <span>启用代理</span>
+            </label>
+            <p class="form-help">出站请求将经代理转发，包括 ChatGPT 与 Webhook。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="proxyUrl">代理地址</label>
+            <input type="text" id="proxyUrl" name="proxy" value="{{ proxy or '' }}"
+                placeholder="http://127.0.0.1:7890, https://127.0.0.1:8443, socks5://127.0.0.1:1080 或 socks5h://127.0.0.1:1080"
+                class="form-control">
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存代理配置</button>
+    </form>
+</div>
+
+<div class="content-section settings-panel" id="settings-delivery-mode">
+    <div class="section-header"><h3>交付模式</h3></div>
+    <form id="deliveryModeForm" class="settings-form">
+        <div class="form-group">
+            <label for="deliveryMode">系统允许的新商品模式</label>
+            <select id="deliveryMode" class="form-control">
+                <option value="invite" {% if delivery_mode == 'invite' %}selected{% endif %}>仅邮箱邀请</option>
+                <option value="json" {% if delivery_mode == 'json' %}selected{% endif %}>仅 JSON 账号</option>
+                <option value="hybrid" {% if delivery_mode == 'hybrid' %}selected{% endif %}>混合模式</option>
+            </select>
+            <p class="form-help">只限制之后创建的商品和卡密。已生成卡密按自己的交付方式快照继续兑换，不会被切换影响。</p>
+        </div>
+        <button type="submit" class="btn btn-primary">保存交付模式</button>
+    </form>
+</div>
+
+<div class="content-section settings-panel" id="settings-password">
+    <div class="section-header">
+        <h3>修改密码</h3>
+    </div>
+
+    <form id="passwordForm" class="settings-form">
+        <div class="form-group">
+            <label for="oldPassword">旧密码</label>
+            <input type="password" id="oldPassword" name="old_password" required class="form-control"
+                placeholder="请输入当前密码">
+        </div>
+
+        <div class="form-group">
+            <label for="newPassword">新密码</label>
+            <input type="password" id="newPassword" name="new_password" required minlength="6" class="form-control"
+                placeholder="请输入新密码(至少6位)">
+        </div>
+
+        <div class="form-group">
+            <label for="confirmPassword">确认新密码</label>
+            <input type="password" id="confirmPassword" name="confirm_password" required minlength="6"
+                class="form-control" placeholder="请再次输入新密码">
+        </div>
+
+        <button type="submit" class="btn btn-primary">修改密码</button>
+        <p class="form-help">修改后需要重新登录。</p>
+    </form>
+</div>
+
+<!-- 日志级别 -->
+<div class="content-section settings-panel" id="settings-log">
+    <div class="section-header">
+        <h3>日志级别</h3>
+    </div>
+
+    <form id="logLevelForm" class="settings-form">
+        <div class="form-group">
+            <label for="logLevel">日志级别</label>
+            <select id="logLevel" name="level" class="form-control">
+                <option value="DEBUG" {% if log_level=='DEBUG' %}selected{% endif %}>DEBUG - 调试信息</option>
+                <option value="INFO" {% if log_level=='INFO' %}selected{% endif %}>INFO - 一般信息</option>
+                <option value="WARNING" {% if log_level=='WARNING' %}selected{% endif %}>WARNING - 警告信息</option>
+                <option value="ERROR" {% if log_level=='ERROR' %}selected{% endif %}>ERROR - 错误信息</option>
+                <option value="CRITICAL" {% if log_level=='CRITICAL' %}selected{% endif %}>CRITICAL - 严重错误</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存日志级别</button>
+    </form>
+</div>
+
+
+
+<!-- Token 自动刷新配置 -->
+<div class="content-section settings-panel" id="settings-refresh">
+    <div class="section-header">
+        <h3>Token 自动刷新</h3>
+    </div>
+
+    <form id="tokenRefreshForm" class="settings-form">
+        <div class="form-group">
+            <label for="tokenRefreshInterval">刷新检查间隔 (分钟)</label>
+            <input type="number" id="tokenRefreshInterval" name="interval_minutes"
+                value="{{ token_refresh_interval_minutes or '30' }}" min="5" max="1440" class="form-control">
+            <p class="form-help">建议 30 分钟。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="tokenRefreshWindow">提前刷新窗口 (小时)</label>
+            <input type="number" id="tokenRefreshWindow" name="window_hours"
+                value="{{ token_refresh_window_hours or '2' }}" min="1" max="24" class="form-control">
+            <p class="form-help">AT 距过期小于该窗口时触发刷新。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="tokenRefreshClientId">默认 OAuth Client ID</label>
+            <input type="text" id="tokenRefreshClientId" name="client_id" value="{{ token_refresh_client_id or '' }}"
+                placeholder="用于 refresh_token 换新 AT（导入时未填写则使用此值）" class="form-control">
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存 Token 刷新配置</button>
+    </form>
+</div>
+
+<!-- Team 自动刷新配置 -->
+<div class="content-section settings-panel" id="settings-team-auto-refresh">
+    <div class="section-header">
+        <h3>Team 自动刷新</h3>
+    </div>
+
+    <form id="teamAutoRefreshForm" class="settings-form">
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="teamAutoRefreshEnabled" name="enabled" {% if (periodic_team_sync_enabled or 'true')|lower in ['1','true','yes','on'] %}checked{% endif %}>
+                <span>启用 Team 周期状态自动刷新</span>
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label for="teamAutoRefreshInterval">检查间隔 (小时)</label>
+            <input type="number" id="teamAutoRefreshInterval" name="interval_hours"
+                value="{{ periodic_team_sync_interval_hours or '12' }}" min="1" max="168" class="form-control">
+            <p class="form-help">建议 6~24 小时。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="teamAutoRefreshDays">触发刷新阈值 (天)</label>
+            <input type="number" id="teamAutoRefreshDays" name="refresh_interval_days"
+                value="{{ periodic_team_sync_days or '7' }}" min="1" max="30" class="form-control">
+            <p class="form-help">Team 距上次同步达到该天数时自动刷新状态。</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存 Team 自动刷新配置</button>
+    </form>
+</div>
+
+
+<!-- 自动踢人配置 -->
+<div class="content-section settings-panel" id="settings-warranty-auto-kick">
+    <div class="section-header">
+        <h3>自动踢人</h3>
+    </div>
+
+    <form id="warrantyAutoKickForm" class="settings-form">
+        <div class="form-group" id="kick-expired">
+            <label class="checkbox-label">
+                <input type="checkbox" id="warrantyAutoKickEnabled" name="enabled" {% if (warranty_auto_kick_enabled or 'false')|lower in ['1','true','yes','on'] %}checked{% endif %}>
+                <span>启用兑换码过期自动踢人</span>
+            </label>
+            <p class="form-help">开启后扫描所有仍处于使用中的过期兑换码，先从 Team 移除成员，再将兑换码和使用记录标记为过期并保留历史。质保码按自身有效期判定，无质保码按下方“使用期限”判定。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="warrantyAutoKickInterval">检查间隔 (分钟)</label>
+            <input type="number" id="warrantyAutoKickInterval" name="interval_minutes"
+                value="{{ warranty_auto_kick_interval_minutes or '1' }}" min="1" max="1440" class="form-control">
+            <p class="form-help">建议 1~5 分钟。卡密到期后会在一个检查周期内自动踢人，将兑换码和使用记录标记为过期并保留历史，不会物理删除。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="autoKickUsagePeriodDays">兑换码使用期限 (天)</label>
+            <input type="number" id="autoKickUsagePeriodDays" name="usage_period_days"
+                value="{{ auto_kick_usage_period_days or '30' }}" min="1" max="3650" class="form-control">
+            <p class="form-help">仅作用于无质保兑换码，起算方式沿用"质保时长计算方式"。质保码按自身质保时长判定，不受此值影响。</p>
+        </div>
+
+        <hr style="margin: 16px 0; border: none; border-top: 1px solid var(--border-base);">
+
+        <div class="form-group" id="kick-unauthorized">
+            <label class="checkbox-label">
+                <input type="checkbox" id="autoKickUnauthorizedEnabled" name="unauthorized_enabled" {% if (auto_kick_unauthorized_enabled or 'false')|lower in ['1','true','yes','on'] %}checked{% endif %}>
+                <span>清退无邮箱及未授权成员</span>
+            </label>
+            <p class="form-help">开启后，无邮箱或没有当前工作区有效邮箱与卡密绑定的客户成员及邀请均清理；历史 UID、加入时间、手工邀请不豁免。到期授权不再保留，母号所有者不作为客户席位移除。</p>
+            {% if auto_kick_unauthorized_enabled_since %}
+            <p class="form-help" style="color: var(--primary);">生效起点：{{ auto_kick_unauthorized_enabled_since }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="autoKickUnauthorizedBatchSize">非授权清退每轮批次</label>
+            <input type="number" id="autoKickUnauthorizedBatchSize" name="unauthorized_batch_size"
+                value="{{ auto_kick_unauthorized_batch_size or '100' }}" min="1" max="1000" class="form-control">
+            <p class="form-help">无邮箱及有邮箱未授权成员共用此批次，剩余目标下一轮自动继续。</p>
+        </div>
+
+        <div class="form-group" id="kick-admin-invited">
+            <label class="checkbox-label">
+                <input type="checkbox" id="autoKickAdminInvitedEnabled" name="admin_invited_enabled" {% if (auto_kick_admin_invited_enabled or 'false')|lower in ['1','true','yes','on'] %}checked{% endif %}>
+                <span>启用后台邀请过期踢人（管理员手工邀请也按期限到期）</span>
+            </label>
+            <p class="form-help">仅在上方授权清理关闭时使用单独的后台邀请期限；授权清理开启时统一按当前有效卡密授权核验，不保留手工邀请豁免。</p>
+            {% if auto_kick_admin_invited_enabled_since %}
+            <p class="form-help" style="color: var(--primary);">生效起点：{{ auto_kick_admin_invited_enabled_since }}</p>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="autoKickAdminInvitedPeriodDays">后台邀请使用期限 (天)</label>
+            <input type="number" id="autoKickAdminInvitedPeriodDays" name="admin_invited_period_days"
+                value="{{ auto_kick_admin_invited_period_days or '30' }}" min="1" max="3650" class="form-control">
+            <p class="form-help">从"邀请发出时刻"起算，超过该期限的后台邀请会被自动踢人扫描清退。需要继续使用请重新邀请。</p>
+        </div>
+
+        <p class="form-help">该操作会从 Team 移除到期成员，并将兑换码与使用记录标记为过期保留历史，不会物理删除审计记录。开启前请确认售后流程允许自动清退成员。</p>
+        <button type="submit" class="btn btn-primary">保存自动踢人配置</button>
+    </form>
+</div>
+
+
+<!-- 质保设置 -->
+<div class="content-section settings-panel" id="settings-warranty">
+    <div class="section-header">
+        <h3>质保设置</h3>
+    </div>
+
+    <form id="warrantySettingsForm" class="settings-form">
+        <div class="form-group">
+            <label for="warrantyExpirationMode">质保时长计算方式</label>
+            <select id="warrantyExpirationMode" name="expiration_mode" class="form-control">
+                <option value="first_use" {% if (warranty_expiration_mode or 'first_use') == 'first_use' %}selected{% endif %}>
+                    首次使用后开始计算
+                </option>
+                <option value="refresh_on_redeem" {% if warranty_expiration_mode == 'refresh_on_redeem' %}selected{% endif %}>
+                    每次质保重兑成功后刷新
+                </option>
+            </select>
+            <p class="form-help">推荐"首次使用后开始计算"。刷新模式下每次重兑成功会重新获得完整质保时长。</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存质保设置</button>
+    </form>
+</div>
+
+
+<!-- 席位安全（邀请前复查） -->
+<div class="content-section settings-panel" id="settings-seat-safety">
+    <div class="section-header">
+        <h3>席位安全</h3>
+    </div>
+
+    <form id="seatSafetyForm" class="settings-form">
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="invitePrecheckSeatsEnabled" name="enabled" {% if (invite_precheck_seats_enabled or 'true')|lower in ['1','true','yes','on'] %}checked{% endif %}>
+                <span>发邀请前实时复查 Team 席位</span>
+            </label>
+            <p class="form-help">每次自动兑换发邀请前，先实时拉取目标 Team 的成员数与待邀请数；已满则拒绝并自动切换其他 Team。OpenAI 对已满团队再发邀请会静默扩席扣费，建议保持开启。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="seatCapacityMargin">席位安全余量</label>
+            <input type="number" id="seatCapacityMargin" name="margin"
+                value="{{ seat_capacity_margin or '0' }}" min="0" max="20" class="form-control">
+            <p class="form-help">有效容量 = 席位上限 − 余量。OpenAI 接口不暴露真实席位上限，若担心配置的上限比真实偏高，设 1 可在还剩 1 席时就停止发邀请，杜绝超席扣费（0 表示不预留）。</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存席位安全配置</button>
+    </form>
+</div>
+
+<!-- Webhook 配置 -->
+<div class="content-section settings-panel" id="settings-webhook">
+    <div class="section-header">
+        <h3>库存预警 Webhook</h3>
+    </div>
+
+    <form id="webhookForm" class="settings-form">
+        <div class="form-group">
+            <label for="webhookUrl">Webhook URL</label>
+            <input type="text" id="webhookUrl" name="webhook_url" value="{{ webhook_url or '' }}"
+                placeholder="https://your-api.com/webhook" class="form-control">
+            <p class="form-help">剩余车位低于阈值时向该 URL POST 通知。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="lowStockThreshold">车位预警阈值</label>
+            <input type="number" id="lowStockThreshold" name="low_stock_threshold"
+                value="{{ low_stock_threshold or '10' }}" min="0" class="form-control">
+            <p class="form-help">所有活跃 Team 剩余车位之和 ≤ 该值时触发补货通知。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="apiKey">API Key (用于补货对接)</label>
+            <input type="text" id="apiKey" name="api_key" value="{{ api_key or '' }}"
+                placeholder="用于外部程序调用的密钥 (X-API-Key)" class="form-control">
+            <p class="form-help">供第三方通过 Header `X-API-Key` 调用管理员接口。</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存配置</button>
+    </form>
+</div>
+
+<!-- 站点信息 -->
+<div class="content-section settings-panel" id="settings-site-identity">
+    <div class="section-header">
+        <h3>站点信息</h3>
+    </div>
+
+    <form id="siteIdentityForm" class="settings-form">
+        <div class="form-group">
+            <label for="siteName">系统名称</label>
+            <input type="text" id="siteName" name="site_name" value="{{ site_name or '运营平台' }}"
+                maxlength="60" class="form-control" placeholder="显示在侧边栏与页面标题">
+            <p class="form-help">显示在后台、登录页和公开兑换页，留空恢复默认「运营平台」。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="siteLogo">网站 Logo（受控资源）</label>
+            <input type="text" id="siteLogo" name="site_logo" value="{{ site_logo or '/static/brand/black-cat-logo.png' }}"
+                maxlength="2000000" class="form-control" placeholder="/static/brand/black-cat-logo.png 或上传图片">
+            <div class="site-logo-upload-row">
+                <input type="file" id="siteLogoFile" accept="image/png,image/jpeg,image/gif,image/webp" class="form-control">
+                <img id="siteLogoPreview" src="{{ site_logo or '/static/brand/black-cat-logo.png' }}" alt="Logo 预览" class="site-logo-preview">
+            </div>
+            <p class="form-help">可上传 PNG/JPEG/GIF/WebP，浏览器会裁剪压缩为小尺寸 data:image；也可使用 /static/brand/ 下的本地资源。禁止 file://、C:\\ 和任意外链。</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary">保存站点信息</button>
+    </form>
+</div>
+
+<!-- 购卡渠道 -->
+<div class="content-section settings-panel" id="settings-card-purchase">
+    <div class="section-header">
+        <h3>购卡渠道</h3>
+    </div>
+    <form id="cardPurchaseForm" class="settings-form">
+        <div class="purchase-channel-grid">
+            <div class="purchase-channel-field">
+                <div class="purchase-channel-state">
+                    <div><strong>兑换页购卡入口</strong><p>显示在用户兑换首页的“去获取卡密”。</p></div>
+                    <span id="redeemCardPurchaseState" class="agent-badge {{ 'agent-badge-success' if redeem_card_purchase_url else 'agent-badge-warning' }}">{{ '已启用' if redeem_card_purchase_url else '未配置' }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="redeemCardPurchaseUrl">兑换页购卡网址</label>
+                    <input type="url" id="redeemCardPurchaseUrl" name="redeem_card_purchase_url" value="{{ redeem_card_purchase_url or '' }}" maxlength="2000" class="form-control" placeholder="https://cards.example.com/redeem" autocomplete="url">
+                </div>
+                <a id="redeemCardPurchasePreview" class="btn btn-secondary" href="{{ redeem_card_purchase_url or '#' }}" target="_blank" rel="noopener noreferrer"{% if not redeem_card_purchase_url %} hidden{% endif %}>打开兑换购卡网站</a>
+            </div>
+            <div class="purchase-channel-field">
+                <div class="purchase-channel-state">
+                    <div><strong>会员端购卡入口</strong><p>显示在会员充值页和会员商品目录。</p></div>
+                    <span id="agentCardPurchaseState" class="agent-badge {{ 'agent-badge-success' if agent_card_purchase_url else 'agent-badge-warning' }}">{{ '已启用' if agent_card_purchase_url else '未配置' }}</span>
+                </div>
+                <div class="form-group">
+                    <label for="agentCardPurchaseUrl">会员端购卡网址</label>
+                    <input type="url" id="agentCardPurchaseUrl" name="agent_card_purchase_url" value="{{ agent_card_purchase_url or '' }}" maxlength="2000" class="form-control" placeholder="https://cards.example.com/agent" autocomplete="url">
+                </div>
+                <a id="agentCardPurchasePreview" class="btn btn-secondary" href="{{ agent_card_purchase_url or '#' }}" target="_blank" rel="noopener noreferrer"{% if not agent_card_purchase_url %} hidden{% endif %}>打开会员购卡网站</a>
+            </div>
+        </div>
+        <p class="form-help">仅支持完整且不含账号密码的 http:// 或 https:// 地址；任一项留空即可单独关闭对应入口。</p>
+        <div class="purchase-channel-actions">
+            <button type="submit" class="btn btn-primary">保存购卡渠道</button>
+        </div>
+    </form>
+</div>
+
+<!-- Turnstile 安全防护 -->
+<div class="content-section settings-panel" id="settings-turnstile">
+    <div class="section-header">
+        <h3>Cloudflare Turnstile</h3>
+    </div>
+
+    <form id="turnstileForm" class="settings-form">
+        <div class="form-group">
+            <label class="checkbox-label">
+                <input type="checkbox" id="turnstileEnabled" {% if turnstile_enabled %}checked{% endif %}>
+                <span>保护兑换与质保表单</span>
+            </label>
+            <p class="form-help">开启后，兑换验证、确认兑换和质保查询都必须通过 Cloudflare 人机验证；网络异常时安全拒绝。</p>
+        </div>
+
+        <div class="form-group">
+            <label for="turnstileSiteKey">Site Key <span class="required">*</span></label>
+            <input type="text" id="turnstileSiteKey" class="form-control" maxlength="255"
+                value="{{ turnstile_site_key or '' }}" autocomplete="off" placeholder="0x4AAAA...">
+        </div>
+
+        <div class="form-group">
+            <label for="turnstileSecretKey">Secret Key</label>
+            <input type="password" id="turnstileSecretKey" class="form-control" maxlength="255"
+                value="" autocomplete="new-password"
+                placeholder="{% if turnstile_secret_configured %}留空保留当前 Secret Key{% else %}请输入 Secret Key{% endif %}">
+            <p class="form-help" id="turnstileSecretStatus">
+                {% if turnstile_secret_configured %}
+                已配置（{{ turnstile_secret_fingerprint }}），Secret Key 不回显。
+                {% else %}
+                尚未配置 Secret Key。
+                {% endif %}
+            </p>
+            <label class="checkbox-label">
+                <input type="checkbox" id="turnstileClearSecret">
+                <span>清除当前 Secret Key</span>
+            </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="turnstileSaveBtn">保存安全配置</button>
+    </form>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">
+<style>
+    .checkbox-label {
+        display: flex;
+        align-items: center;
+        cursor: pointer;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-help {
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        margin-top: 0.375rem;
+    }
+
+    .settings-panel {
+        display: none;
+    }
+
+    .settings-panel.active {
+        display: block;
+    }
+
+    .settings-nav-pill.active {
+        color: var(--text-main);
+        border-color: var(--primary);
+        background: var(--primary-soft);
+    }
+
+    .purchase-channel-state,
+    .purchase-channel-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .purchase-channel-state { margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-base); }
+    .purchase-channel-state strong { color: var(--text-main); }
+    .purchase-channel-state p { margin: 0.3rem 0 0; color: var(--text-muted); font-size: 0.8125rem; }
+    .purchase-channel-actions { justify-content: flex-start; }
+    .purchase-channel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .purchase-channel-field + .purchase-channel-field { border-left: 1px solid var(--border-base); padding-left: 1.5rem; }
+    .purchase-channel-field .purchase-channel-state { margin-bottom: 1rem; }
+    .purchase-channel-field > .btn { margin-top: 0.75rem; }
+    .maintenance-admin-callout {
+        display: grid;
+        gap: 0.35rem;
+        margin-bottom: 1.25rem;
+        padding: 0.9rem 1rem;
+        border-left: 3px solid #b42318;
+        background: #fff1f0;
+        color: #7a271a;
+    }
+    .maintenance-admin-callout span { color: #8f3326; font-size: 0.8125rem; line-height: 1.6; }
+    .maintenance-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+    @media (max-width: 820px) {
+        .purchase-channel-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+        .purchase-channel-field + .purchase-channel-field { border-left: 0; border-top: 1px solid var(--border-base); padding: 1.25rem 0 0; }
+        .maintenance-admin-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+
+
+    .update-section-header,
+    .update-release-head,
+    .update-action-row,
+    .update-guide-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .update-safety-badge {
+        padding: 0.3rem 0.65rem;
+        border: 1px solid color-mix(in srgb, var(--success) 35%, var(--border-base));
+        border-radius: 999px;
+        color: var(--success);
+        background: var(--success-soft);
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .update-version-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin: 1rem 0 1.25rem;
+    }
+
+    .update-version-card,
+    .update-release-box,
+    .update-guide-result {
+        border: 1px solid var(--border-base);
+        border-radius: 10px;
+        background: var(--bg-muted);
+    }
+
+    .update-version-card,
+    .update-release-box,
+    .update-guide-result { padding: 1rem; }
+    .update-version-card span { display: block; color: var(--text-muted); font-size: 0.75rem; margin-bottom: 0.3rem; }
+    .update-version-card strong { color: var(--text-main); font-size: 0.95rem; overflow-wrap: anywhere; }
+    .update-action-row, .update-guide-controls { justify-content: flex-start; }
+    .update-release-box { margin: 1.25rem 0; }
+    .update-release-head h4 { margin: 0; }
+    .update-release-notes {
+        margin: 0.75rem 0 0;
+        max-height: 280px;
+        overflow: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: var(--text-muted);
+        font: inherit;
+        line-height: 1.65;
+    }
+    .update-guide-controls .form-control { width: min(240px, 100%); }
+    .update-guide-result { margin-top: 1rem; color: var(--text-muted); }
+    .update-guide-result ol, .update-guide-result ul { margin: 0.6rem 0; padding-left: 1.25rem; }
+    .update-guide-command {
+        display: block;
+        margin-top: 0.35rem;
+        padding: 0.65rem 0.75rem;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--bg-main) 80%, #000 20%);
+        color: var(--text-main);
+        overflow-x: auto;
+        user-select: all;
+    }
+
+    @media (max-width: 720px) {
+        .update-version-grid { grid-template-columns: 1fr; }
+        .update-action-row .btn,
+        .update-guide-controls .btn,
+        .update-guide-controls .form-control { width: 100%; }
+    }
+
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>
+<script>
+    // 所有设置表单统一提供“保存中 / 成功 / 失败”状态和防重复提交。
+    (function initSettingsSubmissionFeedback() {
+        const activeForms = new Set();
+        const originalShowToast = window.showToast;
+        const restoreForms = () => {
+            activeForms.forEach(form => {
+                form.removeAttribute('aria-busy');
+                form.querySelectorAll('button[type="submit"]').forEach(button => setButtonLoading(button, false));
+            });
+            activeForms.clear();
+        };
+        window.showToast = function(message, type = 'info', options = {}) {
+            if (type !== 'info') restoreForms();
+            return originalShowToast(message, type, options);
+        };
+        document.addEventListener('submit', event => {
+            const form = event.target.closest('.settings-form');
+            if (!form) return;
+            if (activeForms.has(form)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                originalShowToast('该配置正在保存，请勿重复提交', 'warning');
+                return;
+            }
+            activeForms.add(form);
+            form.setAttribute('aria-busy', 'true');
+            form.querySelectorAll('button[type="submit"]').forEach(button => setButtonLoading(button, true, '保存中...'));
+            window.setTimeout(() => {
+                if (activeForms.has(form)) {
+                    restoreForms();
+                    originalShowToast('保存请求超时，请检查网络后重试', 'error');
+                }
+            }, 65000);
+        }, true);
+    })();
+
+    // 系统设置分区导航（单屏切换）
+    (function initSettingsPanels() {
+        // 所有设置二级导航都只切换当前页内面板。
+        const links = Array.from(document.querySelectorAll('.settings-nav-link[data-target]'));
+        const panels = Array.from(document.querySelectorAll('.settings-panel'));
+
+        // 面板 -> 一级分组 映射（顶部导航页签）
+        const GROUP_OF = {
+            'settings-runtime': 'network', 'settings-proxy': 'network', 'settings-webhook': 'network',
+            'settings-api-keys': 'network', 'settings-smtp': 'network',
+            'settings-refresh': 'maintenance', 'settings-team-auto-refresh': 'maintenance', 'settings-warranty-auto-kick': 'maintenance',
+            'settings-log': 'maintenance',
+            'settings-maintenance': 'site', 'settings-warranty': 'site', 'settings-seat-safety': 'site', 'settings-delivery-mode': 'site',
+            'settings-turnstile': 'site', 'settings-site-identity': 'site', 'settings-card-purchase': 'site',
+            'settings-password': 'site', 'settings-agent-invites': 'site'
+        };
+
+        const syncContext = (targetId) => {
+            const group = GROUP_OF[targetId];
+            if (group) {
+                document.querySelectorAll('[data-settings-category]').forEach(t => {
+                    const active = Number(t.dataset.settingsCategory) === ['network', 'site', 'maintenance'].indexOf(group);
+                    t.classList.toggle('active', active);
+                    if (active) t.setAttribute('aria-current', 'page');
+                    else t.removeAttribute('aria-current');
+                });
+                document.querySelectorAll('.settings-subnav-group').forEach(g => {
+                    g.style.display = g.dataset.group === group ? '' : 'none';
+                    const select = g.querySelector('[data-settings-select]');
+                    if (select && g.dataset.group === group) select.value = targetId;
+                });
+            }
+            const autoKickSubs = document.getElementById('autoKickSubs');
+            if (autoKickSubs) {
+                autoKickSubs.style.display = targetId === 'settings-warranty-auto-kick' ? 'flex' : 'none';
+            }
+        };
+
+        const activate = (targetId, pushHash = true) => {
+            const aliases = { 'settings-system': 'settings-agent-invites', 'settings-seat-template': 'settings-site-identity' };
+            const requestedTarget = aliases[targetId] || targetId;
+            const safeTarget = panels.some(p => p.id === requestedTarget) ? requestedTarget : 'settings-runtime';
+            panels.forEach(panel => panel.classList.toggle('active', panel.id === safeTarget));
+            links.forEach(link => link.classList.toggle('active', link.dataset.target === safeTarget));
+            syncContext(safeTarget);
+            if (pushHash) {
+                history.replaceState(null, '', `#${safeTarget}`);
+            }
+            window.scrollTo({ top: 0, behavior: 'auto' });
+        };
+
+        links.forEach(link => {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                activate(link.dataset.target);
+            });
+        });
+
+        document.querySelectorAll('[data-settings-category]').forEach(link => {
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                activate(new URL(link.href).hash.slice(1));
+            });
+        });
+        document.querySelectorAll('[data-settings-select]').forEach(select => {
+            select.addEventListener('change', () => {
+                if (select.value.startsWith('/admin/')) window.location.assign(select.value);
+                else activate(select.value);
+            });
+        });
+        window.addEventListener('hashchange', () => activate(window.location.hash.slice(1), false));
+        const initial = (window.location.hash || '').replace('#', '') || 'settings-runtime';
+        activate(initial, false);
+
+    // 三级子项：先切换到所属面板，再滚动到子区块
+    function gotoSubAnchor(panelId, anchorId) {
+        const link = document.querySelector(`.settings-nav-link[data-target="${panelId}"]`);
+        if (link) link.click();
+        setTimeout(() => {
+            const el = document.getElementById(anchorId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+    }
+
+    // 代理配置表单
+    document.getElementById('proxyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const enabled = document.getElementById('proxyEnabled').checked;
+        const proxy = document.getElementById('proxyUrl').value.trim();
+
+        // 验证
+        if (enabled && !proxy) {
+            showToast('请输入代理地址', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/proxy', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ enabled, proxy })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast('代理配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 密码修改表单
+    document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const oldPassword = document.getElementById('oldPassword').value;
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        // 验证
+        if (newPassword.length < 6) {
+            showToast('新密码至少6位', 'error');
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            showToast('两次输入的密码不一致', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/auth/change-password', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    old_password: oldPassword,
+                    new_password: newPassword
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast('密码修改成功,即将跳转到登录页', 'success');
+                setTimeout(() => {
+                    window.location.href = '/login';
+                }, 2000);
+            } else {
+                showToast(data.error || '修改失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 日志级别表单
+    document.getElementById('logLevelForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const level = document.getElementById('logLevel').value;
+
+        try {
+            const response = await fetch('/admin/settings/log-level', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ level })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast('日志级别已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+
+    // Token 自动刷新配置表单
+    document.getElementById('tokenRefreshForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const interval_minutes = parseInt(document.getElementById('tokenRefreshInterval').value);
+        const window_hours = parseInt(document.getElementById('tokenRefreshWindow').value);
+        const client_id = document.getElementById('tokenRefreshClientId').value.trim();
+
+        if (isNaN(interval_minutes) || interval_minutes < 5 || interval_minutes > 1440) {
+            showToast('刷新间隔必须在 5~1440 分钟之间', 'error');
+            return;
+        }
+
+        if (isNaN(window_hours) || window_hours < 1 || window_hours > 24) {
+            showToast('提前刷新窗口必须在 1~24 小时之间', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/token-refresh', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ interval_minutes, window_hours, client_id })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast(data.message || 'Token 刷新配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // Team 自动刷新配置表单
+    document.getElementById('teamAutoRefreshForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const enabled = document.getElementById('teamAutoRefreshEnabled').checked;
+        const interval_hours = parseInt(document.getElementById('teamAutoRefreshInterval').value);
+        const refresh_interval_days = parseInt(document.getElementById('teamAutoRefreshDays').value);
+
+        if (isNaN(interval_hours) || interval_hours < 1 || interval_hours > 168) {
+            showToast('检查间隔必须在 1~168 小时之间', 'error');
+            return;
+        }
+
+        if (isNaN(refresh_interval_days) || refresh_interval_days < 1 || refresh_interval_days > 30) {
+            showToast('触发刷新阈值必须在 1~30 天之间', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/team-auto-refresh', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ enabled, interval_hours, refresh_interval_days })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast(data.message || 'Team 自动刷新配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 自动踢人配置表单
+    document.getElementById('warrantyAutoKickForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const enabled = document.getElementById('warrantyAutoKickEnabled').checked;
+        const interval_minutes = parseInt(document.getElementById('warrantyAutoKickInterval').value);
+        const usage_period_days = parseInt(document.getElementById('autoKickUsagePeriodDays').value);
+        const unauthorizedToggle = document.getElementById('autoKickUnauthorizedEnabled');
+        const unauthorized_enabled = !!(unauthorizedToggle && unauthorizedToggle.checked);
+        const unauthorized_batch_size = parseInt(document.getElementById('autoKickUnauthorizedBatchSize')?.value || '100');
+        const adminInvitedToggle = document.getElementById('autoKickAdminInvitedEnabled');
+        const admin_invited_enabled = !!(adminInvitedToggle && adminInvitedToggle.checked);
+        const admin_invited_period_days = parseInt(document.getElementById('autoKickAdminInvitedPeriodDays').value);
+
+        if (isNaN(interval_minutes) || interval_minutes < 1 || interval_minutes > 1440) {
+            showToast('检查间隔必须在 1~1440 分钟之间', 'error');
+            return;
+        }
+
+        if (isNaN(usage_period_days) || usage_period_days < 1 || usage_period_days > 3650) {
+            showToast('兑换码使用期限必须在 1~3650 天之间', 'error');
+            return;
+        }
+
+        if (isNaN(admin_invited_period_days) || admin_invited_period_days < 1 || admin_invited_period_days > 3650) {
+            showToast('后台邀请使用期限必须在 1~3650 天之间', 'error');
+            return;
+        }
+        if (isNaN(unauthorized_batch_size) || unauthorized_batch_size < 1 || unauthorized_batch_size > 1000) {
+            showToast('非授权清退每轮批次必须在 1~1000 之间', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/warranty-auto-kick', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ enabled, interval_minutes, usage_period_days, unauthorized_enabled, unauthorized_batch_size, admin_invited_enabled, admin_invited_period_days })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast(data.message || '自动踢人配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 质保设置表单
+    document.getElementById('warrantySettingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const expiration_mode = document.getElementById('warrantyExpirationMode').value;
+
+        try {
+            const response = await fetch('/admin/settings/warranty', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ expiration_mode })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast(data.message || '质保设置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 席位安全配置表单
+    document.getElementById('seatSafetyForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const enabled = document.getElementById('invitePrecheckSeatsEnabled').checked;
+        const margin = parseInt(document.getElementById('seatCapacityMargin').value);
+
+        if (isNaN(margin) || margin < 0 || margin > 20) {
+            showToast('席位安全余量必须在 0~20 之间', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/seat-safety', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ enabled, margin })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast(data.message || '席位安全配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // Webhook 配置表单
+    document.getElementById('webhookForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const webhook_url = document.getElementById('webhookUrl').value.trim();
+        const low_stock_threshold = parseInt(document.getElementById('lowStockThreshold').value);
+        const api_key = document.getElementById('apiKey').value.trim();
+
+        if (isNaN(low_stock_threshold) || low_stock_threshold < 0) {
+            showToast('请输入有效的库存阈值', 'error');
+            return;
+        }
+
+        try {
+            const response = await fetch('/admin/settings/webhook', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ webhook_url, low_stock_threshold, api_key })
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                showToast('Webhook 配置已保存', 'success');
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // Turnstile 安全配置
+    document.getElementById('turnstileForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const enabled = document.getElementById('turnstileEnabled').checked;
+        const site_key = document.getElementById('turnstileSiteKey').value.trim();
+        const secret_key = document.getElementById('turnstileSecretKey').value.trim();
+        const clear_secret = document.getElementById('turnstileClearSecret').checked;
+        const saveBtn = document.getElementById('turnstileSaveBtn');
+
+        if (enabled && !site_key) {
+            showToast('启用前请填写 Site Key', 'error');
+            return;
+        }
+        saveBtn.disabled = true;
+        saveBtn.textContent = '保存中...';
+        showToast('正在保存 Turnstile 配置...', 'info');
+        try {
+            const response = await fetch('/admin/settings/turnstile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled, site_key, secret_key, clear_secret })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.error || '保存失败');
+
+            document.getElementById('turnstileSecretKey').value = '';
+            document.getElementById('turnstileClearSecret').checked = false;
+            document.getElementById('turnstileSecretStatus').textContent = data.secret_configured
+                ? `已配置（${data.secret_fingerprint}），Secret Key 不回显。`
+                : '尚未配置 Secret Key。';
+            showToast(data.message || 'Turnstile 安全配置已保存', 'success');
+        } catch (error) {
+            showToast(error.message || '网络错误', 'error');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = '保存安全配置';
+        }
+    });
+
+    // Logo 上传：仅在浏览器内压缩为受控 data:image，不触碰本地路径。
+    document.getElementById('siteLogoFile')?.addEventListener('change', async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        if (!/^image\/(png|jpe?g|gif|webp)$/i.test(file.type)) {
+            showToast('仅支持 PNG/JPEG/GIF/WebP 图片', 'error');
+            event.target.value = '';
+            return;
+        }
+        try {
+            const dataUrl = await resizeImageToAvatarDataUrl(file, 256, 0.82);
+            const input = document.getElementById('siteLogo');
+            const preview = document.getElementById('siteLogoPreview');
+            if (input) input.value = dataUrl;
+            if (preview) preview.src = dataUrl;
+            showToast('Logo 已处理，请点击保存站点信息', 'success');
+        } catch (_) {
+            showToast('Logo 图片处理失败，请换一张试试', 'error');
+        } finally {
+            event.target.value = '';
+        }
+    });
+
+    // 站点信息表单
+    document.getElementById('siteIdentityForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const site_name = document.getElementById('siteName').value.trim();
+        const site_logo = document.getElementById('siteLogo').value.trim();
+        try {
+            const response = await fetch('/admin/settings/site-identity', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ site_name, site_logo })
+            });
+
+            const data = await response.json();
+            if (response.ok && data.success) {
+                showToast(data.message || '站点信息已保存', 'success');
+                setTimeout(() => location.reload(), 800);
+            } else {
+                showToast(data.error || '保存失败', 'error');
+            }
+        } catch (error) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 兑换页与会员端购卡渠道
+    document.getElementById('cardPurchaseForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const redeem_card_purchase_url = document.getElementById('redeemCardPurchaseUrl').value.trim();
+        const agent_card_purchase_url = document.getElementById('agentCardPurchaseUrl').value.trim();
+        const invalidUrl = [redeem_card_purchase_url, agent_card_purchase_url].find(value => value && !/^https?:\/\//i.test(value));
+        if (invalidUrl) {
+            showToast('购卡网址必须是 http:// 或 https:// 地址', 'error');
+            return;
+        }
+        try {
+            const response = await fetch('/admin/settings/card-purchase', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ redeem_card_purchase_url, agent_card_purchase_url })
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                showToast(data.error || '保存失败', 'error');
+                return;
+            }
+            const updateChannelState = (prefix, value) => {
+                const state = document.getElementById(`${prefix}CardPurchaseState`);
+                const preview = document.getElementById(`${prefix}CardPurchasePreview`);
+                state.textContent = value ? '已启用' : '未配置';
+                state.classList.toggle('agent-badge-success', Boolean(value));
+                state.classList.toggle('agent-badge-warning', !value);
+                preview.hidden = !value;
+                preview.href = value || '#';
+            };
+            updateChannelState('redeem', redeem_card_purchase_url);
+            updateChannelState('agent', agent_card_purchase_url);
+            showToast(data.message || '购卡渠道已保存', 'success');
+        } catch (_) {
+            showToast('网络错误', 'error');
+        }
+    });
+
+    // 前台维护模式
+    document.getElementById('maintenanceForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const enabled = document.getElementById('maintenanceEnabled').checked;
+        const title = document.getElementById('maintenanceTitle').value.trim();
+        const message = document.getElementById('maintenanceMessage').value.trim();
+        const eta = document.getElementById('maintenanceEta').value.trim();
+        const contact = document.getElementById('maintenanceContact').value.trim();
+        if (!title || !message) {
+            showToast('维护标题和维护说明不能为空', 'error');
+            return;
+        }
+        try {
+            const response = await fetch('/admin/settings/maintenance', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ enabled, title, message, eta, contact }),
+            });
+            const data = await response.json();
+            if (!response.ok || data.success === false) {
+                throw new Error(data.error || data.detail || '保存失败');
+            }
+            showToast(data.message || '维护模式配置已保存', 'success');
+        } catch (error) {
+            showToast(error.message || '保存维护模式失败', 'error');
+        }
+    });
+
+    // 系统交付模式
+    document.getElementById('deliveryModeForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mode = document.getElementById('deliveryMode')?.value || 'hybrid';
+        try {
+            const response = await fetch('/admin/settings/delivery-mode', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode }),
+            });
+            const data = await response.json();
+            if (!response.ok || data.success === false) throw new Error(data.error || data.detail || '保存失败');
+            showToast(data.message || '系统交付模式已保存', 'success');
+        } catch (error) {
+            showToast(error.message || '保存交付模式失败', 'error');
+        }
+    });
+
+
+</script>
+{% include "admin/settings/_smtp_script.html" %}
+{% endblock %}

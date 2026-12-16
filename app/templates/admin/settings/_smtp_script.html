@@ -1,0 +1,100 @@
+<script>
+(() => {
+    const form = document.getElementById('smtpForm');
+    const testForm = document.getElementById('smtpTestForm');
+    const password = document.getElementById('smtpPassword');
+    const passwordStatus = document.getElementById('passwordStatus');
+    const securityMode = document.getElementById('smtpSecurityMode');
+    const connectionStatus = document.getElementById('smtpConnectionStatus');
+    const connectionButton = document.getElementById('testSmtpConnectionBtn');
+    if (!form || !testForm) return;
+
+    const value = id => document.getElementById(id).value.trim();
+    const checked = id => document.getElementById(id).checked;
+    const setSecurityMode = mode => {
+        document.getElementById('smtpTls').checked = mode === 'ssl' || mode === 'starttls';
+        document.getElementById('smtpStarttls').checked = mode === 'starttls';
+    };
+    const payload = (clearPassword = false) => ({
+        smtp_host: value('smtpHost'), smtp_port: Number(value('smtpPort')),
+        smtp_username: value('smtpUsername'), password: password.value,
+        smtp_from_email: value('smtpFromEmail'), smtp_from_name: value('smtpFromName'),
+        smtp_tls: checked('smtpTls'), smtp_starttls: checked('smtpStarttls'),
+        verification_code_ttl_seconds: Number(value('verificationTtl')),
+        verification_send_interval_seconds: Number(value('verificationInterval')),
+        verification_daily_limit: Number(value('verificationDaily')),
+        verification_max_attempts: Number(value('verificationAttempts')),
+        clear_password: clearPassword,
+    });
+    const submitJson = async (url, options = {}) => {
+        const response = await fetch(url, {headers: {'Content-Type': 'application/json'}, ...options});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || data.error || '请求失败');
+        return data;
+    };
+    const updateConfig = data => {
+        const config = data.config || data;
+        if (config.password_configured !== undefined) passwordStatus.innerHTML = '当前状态：' + (config.password_configured ? '<strong>已配置</strong>' : '未配置');
+        password.value = '';
+        if (config.smtp_tls !== undefined && config.smtp_starttls !== undefined) {
+            const mode = config.smtp_starttls ? 'starttls' : (config.smtp_tls ? 'ssl' : 'plain');
+            securityMode.value = mode;
+            setSecurityMode(mode);
+        }
+    };
+    const showConnectionStatus = (message, state = '') => {
+        connectionStatus.textContent = message || '';
+        connectionStatus.className = `smtp-connection-status${state ? ` is-${state}` : ''}`;
+    };
+    const setBusy = (button, busy, label) => {
+        if (!button) return;
+        if (busy) {
+            if (button.dataset.busy === '1') return;
+            button.dataset.busy = '1';
+            button.dataset.originalHtml = button.innerHTML;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = `<span class="ui-action-spinner" aria-hidden="true"></span>${label}`;
+        } else {
+            button.disabled = false;
+            button.removeAttribute('aria-busy');
+            if (button.dataset.originalHtml !== undefined) button.innerHTML = button.dataset.originalHtml;
+            delete button.dataset.originalHtml;
+            delete button.dataset.busy;
+        }
+    };
+
+    setSecurityMode(securityMode.value);
+    securityMode.addEventListener('change', () => setSecurityMode(securityMode.value));
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = document.getElementById('saveSmtpBtn'); setBusy(button, true, '保存中…');
+        showConnectionStatus('');
+        try { const data = await submitJson('/admin/smtp', {method:'POST', body:JSON.stringify(payload(false))}); updateConfig(data); showConnectionStatus('已保存', 'success'); showToast(data.message || 'SMTP 配置已保存', 'success'); }
+        catch (error) { showConnectionStatus('保存失败', 'error'); showToast(error.message || '保存失败', 'error'); }
+        finally { setBusy(button, false); }
+    });
+    document.getElementById('clearPasswordBtn').addEventListener('click', async () => {
+        if (!(await confirmAction('确定清除已保存的 SMTP 密码吗？'))) return;
+        const button = document.getElementById('clearPasswordBtn'); setBusy(button, true, '清除中…');
+        try { const data = await submitJson('/admin/smtp', {method:'POST', body:JSON.stringify(payload(true))}); updateConfig(data); showConnectionStatus('密码已清除', 'success'); showToast(data.message || 'SMTP 密码已清除', 'success'); }
+        catch (error) { showToast(error.message || '清除失败', 'error'); }
+        finally { setBusy(button, false); }
+    });
+    connectionButton.addEventListener('click', async () => {
+        setBusy(connectionButton, true, '连接中…');
+        showConnectionStatus('正在连接…', 'pending');
+        try { const data = await submitJson('/admin/smtp/test-connection', {method:'POST', body:JSON.stringify({})}); showConnectionStatus(data.message || '连接正常', 'success'); showToast(data.message || 'SMTP 连接正常', 'success'); }
+        catch (error) { const message = error.message || 'SMTP 连通性测试失败'; showConnectionStatus(message, 'error'); showToast(message, 'error'); }
+        finally { setBusy(connectionButton, false); }
+    });
+    testForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = document.getElementById('testSmtpBtn'); setBusy(button, true, '发送中…');
+        try { const data = await submitJson('/admin/smtp/test', {method:'POST', body:JSON.stringify({recipient:value('testRecipient')})}); showToast(data.message || '测试邮件已发送', 'success'); }
+        catch (error) { showToast(error.message || '测试邮件发送失败', 'error'); }
+        finally { setBusy(button, false); }
+    });
+})();
+</script>

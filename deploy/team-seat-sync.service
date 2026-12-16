@@ -1,0 +1,11 @@
+[Unit]
+Description=Synchronize Team seat snapshots and subscription expiry
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec team-manage-app python -u -m app.services.team_live_sync
+TimeoutStartSec=120
+NoNewPrivileges=true
+SyslogIdentifier=team-seat-sync

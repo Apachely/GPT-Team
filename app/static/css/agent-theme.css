@@ -1,0 +1,59 @@
+/* Theme layer: loaded after workbench/relay so the shell palette is deterministic. */
+body.agent-portal .agent-sidebar {
+    background: #202428;
+    color: #f5f5f7;
+    border-right-color: #363a40;
+    box-shadow: 1px 0 12px rgba(0, 0, 0, .12);
+}
+body.agent-portal .agent-brand { border-bottom-color: #363a40; }
+body.agent-portal .agent-brand strong,
+body.agent-portal .agent-account-title strong { color: #f5f5f7; }
+body.agent-portal .agent-brand span,
+body.agent-portal .agent-account-title > span,
+body.agent-portal .agent-account-uuid,
+body.agent-portal .agent-account-logout { color: #a7adb5; }
+body.agent-portal .agent-nav-link { color: #c4c8ce; }
+body.agent-portal .agent-nav-link:hover { background: #2c3137; color: #fff; }
+body.agent-portal .agent-nav-link.active {
+    border-color: #4b5563;
+    background: #343a42;
+    color: #fff;
+    box-shadow: inset 3px 0 #0071e3;
+}
+body.agent-portal .agent-nav-link.active::before { display: none; }
+body.agent-portal .agent-sidebar-account { background: #292e34; border-color: #41464d; }
+body.agent-portal .agent-avatar { background: #39414b; color: #dbeafe; }
+body.agent-portal .agent-avatar-status { border-color: #202428; }
+body.agent-portal .agent-account-uuid code { color: #c4c8ce; }
+
+html.agent-theme-dark body.agent-portal {
+    color-scheme: dark;
+    --agent-canvas: #17191c;
+    --agent-surface: #222529;
+    --agent-surface-soft: #2a2e33;
+    --agent-ink: #f5f5f7;
+    --agent-ink-soft: #d1d5db;
+    --agent-muted: #a1a7b0;
+    --agent-line: #3b4048;
+    --agent-line-strong: #555c66;
+    --agent-primary-soft: #1e3a5f;
+    --agent-relay-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .2);
+    background: var(--agent-canvas);
+    color: var(--agent-ink);
+}
+html.agent-theme-dark body.agent-portal :is(.agent-card:not(.agent-card-flush), .agent-card-flush, .agent-settings, .agent-product-showcase, .agent-purchase-account, .agent-membership-card, .agent-upgrade-card, .agent-tier, .agent-pricing-card, .workspace-summary, .agent-stat-grid) { background: var(--agent-surface); border-color: var(--agent-line); box-shadow: var(--agent-relay-shadow); }
+html.agent-theme-dark body.agent-portal :is(.agent-table-wrap, .agent-table) { background: var(--agent-surface); }
+html.agent-theme-dark body.agent-portal .agent-table th { background: #2b3036; color: var(--agent-ink-soft); }
+html.agent-theme-dark body.agent-portal .agent-table td { border-color: var(--agent-line); }
+html.agent-theme-dark body.agent-portal .agent-table tbody tr:nth-child(even) { background: #25292e; }
+html.agent-theme-dark body.agent-portal .agent-table tbody tr:hover { background: #1e3a5f; }
+html.agent-theme-dark body.agent-portal :is(.agent-input, .agent-select) { background: #1d2024; border-color: var(--agent-line-strong); color: var(--agent-ink); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); }
+html.agent-theme-dark body.agent-portal .agent-input[readonly] { background: #2a2e33; }
+html.agent-theme-dark body.agent-portal :is(.agent-btn-secondary, .agent-icon-button, .agent-input-button, .agent-page-link) { background: var(--agent-surface); border-color: var(--agent-line-strong); color: var(--agent-ink-soft); box-shadow: none; }
+html.agent-theme-dark body.agent-portal :is(.agent-btn-secondary, .agent-icon-button, .agent-input-button):hover { background: #1e3a5f; border-color: #4f8fd8; color: #cfe4ff; }
+html.agent-theme-dark body.agent-portal .agent-notice-bar { background: #1e3a5f; border-color: #345b88; color: #dbeafe; }
+html.agent-theme-dark body.agent-portal :is(.agent-notice, .agent-delivery-row) { background: #1e293b; border-color: #334155; color: var(--agent-ink-soft); }
+html.agent-theme-dark body.agent-portal :is(.agent-product-specs, .agent-tier-requirement, .agent-pricing-card-rule, .agent-purchase-dialog-actions, .agent-notice-dialog-foot) { background: var(--agent-surface-soft); border-color: var(--agent-line); }
+
+.agent-theme-toggle { margin-left: auto; }
+@media (max-width: 767px) { .agent-theme-toggle { margin-left: 0; } }

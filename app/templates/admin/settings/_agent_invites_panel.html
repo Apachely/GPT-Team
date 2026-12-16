@@ -1,0 +1,47 @@
+<div class="agent-admin-header settings-embedded-header">
+    <div>
+        <h1>管理员邀请码</h1>
+        <p>邀请码长期有效、可重复使用；完整邀请码会加密保存，可随时回来复制。</p>
+    </div>
+    <button type="button" class="btn btn-primary" data-admin-open-form="#inviteCreateForm">创建邀请码</button>
+</div>
+
+<section class="content-section workbench-panel">
+    <div class="table-container">
+        <table class="data-table">
+            <thead><tr><th>邀请码</th><th>状态</th><th>已使用</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody>
+            {% for invite in invites|default([], true) %}
+                <tr>
+                    <td data-label="邀请码">
+                        {% if invite.code %}
+                        <div class="settings-invite-code"><code>{{ invite.code }}</code><button type="button" class="btn btn-sm btn-secondary" data-copy-value="{{ invite.code }}" data-copy-success="邀请码已复制">复制</button></div>
+                        {% else %}
+                        <code>{{ invite.code_prefix|default('旧邀请码', true) }}…</code>
+                        <small class="text-muted" style="display:block;">历史邀请码未保存完整内容，建议新建后替换</small>
+                        {% endif %}
+                    </td>
+                    <td data-label="状态">{{ invite.status }}</td>
+                    <td data-label="已使用">{{ invite.consumed_uses|default(0, true) }} 人{% if invite.reserved_uses|default(0, true) %}<small class="text-muted" style="display:block;">另有 {{ invite.reserved_uses }} 人审核中</small>{% endif %}</td>
+                    <td data-label="创建时间">{{ invite.created_at|default('-', true) }}</td>
+                    <td data-label="操作">{% if invite.status == 'active' %}<button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/agent-invite-codes/{{ invite.id }}/disable" data-message="确定禁用该邀请码吗？">禁用</button>{% else %}—{% endif %}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="5">暂无管理员邀请码。</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div id="inviteCreateForm" class="modal-overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="inviteCreateTitle">
+        <div class="modal-header"><h3 id="inviteCreateTitle">创建管理员邀请码</h3><button type="button" class="modal-close" data-admin-close-form>&times;</button></div>
+        <div class="modal-body">
+            <form id="inviteCreateBody" method="post" action="/admin/agent-invite-codes" data-admin-form>
+                <div class="settings-simple-create-note"><strong>直接创建长期邀请码</strong><p>不限制使用次数，也不会自动过期；不再需要时可在列表中手动禁用。</p></div>
+            </form>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="inviteCreateBody" class="btn btn-primary">创建邀请码</button></div>
+    </div>
+</div>

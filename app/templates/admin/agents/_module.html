@@ -1,0 +1,63 @@
+{# 会员运营后台共享导航与确认框。 #}
+{% macro admin_widgets() -%}
+<div class="agent-toast-stack" id="agentToastStack" aria-live="polite" aria-atomic="false"></div>
+<div class="modal-overlay" id="agentAdminConfirmModal" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="agentAdminConfirmTitle"><div class="modal-header"><h3 id="agentAdminConfirmTitle">确认操作</h3><button type="button" class="modal-close" data-admin-confirm-cancel aria-label="关闭">&times;</button></div><div class="modal-body"><p id="agentAdminConfirmMessage" class="agent-admin-modal-note">确定继续吗？</p><p class="form-help">该操作将立即提交，并写入现有操作审计边界。</p></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-confirm-cancel>取消</button><button type="button" class="btn btn-primary" data-admin-confirm-ok>确认</button></div></div></div>
+<div class="modal-overlay" id="agentAdminRejectModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agentAdminRejectTitle" tabindex="-1">
+        <div class="modal-header">
+            <div><h3 id="agentAdminRejectTitle">拒绝会员申请</h3><p class="form-help">拒绝原因会记录在申请详情中，方便后续核对。</p></div>
+            <button type="button" class="modal-close" data-admin-reject-cancel aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="agentAdminRejectReason">拒绝原因 <span aria-hidden="true">*</span></label>
+                <textarea id="agentAdminRejectReason" class="form-control" rows="4" maxlength="1000" required placeholder="例如：申请资料不完整，请补充真实联系方式后重新提交"></textarea>
+                <p class="form-help">必填，最多 1000 个字符。</p>
+                <p class="agent-admin-field-error" id="agentAdminRejectError" role="alert" hidden></p>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-admin-reject-cancel>取消</button>
+            <button type="button" class="btn btn-danger" data-admin-reject-ok>确认拒绝</button>
+        </div>
+    </div>
+</div>
+{%- endmacro %}
+
+{% macro navigation(active='agents') -%}
+{% if active in ['levels', 'pricing', 'cards', 'ledger'] %}
+<nav class="workspace-links" aria-label="{{ '会员成长计划' if active in ['levels','pricing'] else '资金工具' }}">
+{% if active in ['levels', 'pricing'] %}
+    <a href="/admin/agent-pricing"{% if active == 'pricing' %} aria-current="page"{% endif %}>采购定价</a>
+    <a href="/admin/agent-levels"{% if active == 'levels' %} aria-current="page"{% endif %}>会员成长计划</a>
+{% else %}
+    <a href="/admin/wallet-ledger"{% if active == 'ledger' %} aria-current="page"{% endif %}>资金流水</a>
+    <a href="/admin/recharge-cards"{% if active == 'cards' %} aria-current="page"{% endif %}>充值卡</a>
+{% endif %}
+</nav>
+{% endif %}
+{{ admin_widgets() }}
+{%- endmacro %}
+
+{% macro system_navigation(active='settings') -%}
+<nav class="agent-admin-subnav" aria-label="系统配置管理">
+    <a href="/admin/settings" class="{% if active == 'settings' %}active{% endif %}">系统设置</a>
+    <a href="/admin/settings#settings-agent-invites" class="{% if active == 'invites' %}active{% endif %}">管理员邀请码</a>
+    <a href="/admin/settings#settings-api-keys" class="{% if active == 'api_keys' %}active{% endif %}">API Keys</a>
+    <a href="/admin/settings#settings-smtp" class="{% if active == 'smtp' %}active{% endif %}">SMTP</a>
+</nav>
+{{ admin_widgets() }}
+{%- endmacro %}
+
+{% macro stat_cards(stats=[]) -%}
+<div class="workspace-summary">
+    {% for item in stats %}{% set value = item.value if item.value is defined and item.value is not none and item.value != '' else '—' %}<span>{{ item.label|default('指标', true) }} <strong>{{ value }}</strong></span>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro pager(pagination, endpoint) -%}
+{% set page = pagination.current_page|default(1, true) %}{% set pages = pagination.total_pages|default(1, true) %}
+<div class="pagination"><span class="text-muted small">共 {{ pagination.total|default(0, true) }} 条 · 第 {{ page }}/{{ pages }} 页</span><div class="pagination-controls"><a href="{{ endpoint }}?page={{ page - 1 if page > 1 else 1 }}" class="btn btn-sm btn-secondary {% if page <= 1 %}disabled{% endif %}">上一页</a>{% for p in range(1, pages + 1) if p <= 5 %}<a href="{{ endpoint }}?page={{ p }}" class="btn btn-sm {% if p == page %}btn-primary{% else %}btn-secondary{% endif %}">{{ p }}</a>{% endfor %}<a href="{{ endpoint }}?page={{ page + 1 if page < pages else pages }}" class="btn btn-sm btn-secondary {% if page >= pages %}disabled{% endif %}">下一页</a></div></div>
+{%- endmacro %}
+
+{% macro confirm_modal(title='确认操作') -%}{# 确认框已由 navigation 输出，保留宏兼容旧模板。 #}{%- endmacro %}

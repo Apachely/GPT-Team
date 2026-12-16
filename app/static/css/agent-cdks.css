@@ -1,0 +1,11 @@
+.agent-cdk-generate { display: grid; gap: 18px; }
+.agent-cdk-dialog { width: min(720px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--agent-line); border-radius: 14px; background: #fff; color: var(--agent-ink); box-shadow: 0 24px 72px #16232b30; }
+.agent-cdk-dialog::backdrop { background: #17232b66; }
+.agent-cdk-dialog .agent-form { padding: 0 24px 24px; }
+.agent-cdk-dialog .agent-modal-head { margin: 0 -24px 20px; }
+.agent-cdk-dialog .agent-field-wide { grid-column: 1 / -1; }
+.agent-cdk-generate-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.agent-cdk-generated-list { margin-top: 20px; }
+@media (max-width: 560px) {
+    .agent-cdk-generate-fields { grid-template-columns: minmax(0, 1fr); }
+}

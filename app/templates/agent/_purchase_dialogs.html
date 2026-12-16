@@ -1,0 +1,19 @@
+<dialog class="agent-purchase-dialog" id="agentPurchaseReview" aria-labelledby="purchaseReviewTitle">
+    <header class="agent-purchase-dialog-head"><h2 id="purchaseReviewTitle">确认采购</h2><button class="agent-icon-button" type="button" data-ui-dialog-close aria-label="关闭采购确认" title="关闭"><i data-lucide="x" aria-hidden="true"></i></button></header>
+    <div class="agent-purchase-dialog-body">
+        <dl class="agent-kv-list"><div><dt>商品</dt><dd data-ui-review-product></dd></div><div><dt>采购数量</dt><dd data-ui-review-quantity></dd></div><div><dt>采购单价</dt><dd data-ui-review-price></dd></div><div><dt>支付方式</dt><dd>会员积分</dd></div></dl>
+        <div class="agent-purchase-total"><span>实付积分</span><strong data-ui-review-total></strong></div>
+        <p class="agent-field-help" data-ui-review-rules></p>
+    </div>
+    <footer class="agent-purchase-dialog-actions"><button type="button" class="agent-btn agent-btn-secondary" data-ui-dialog-close>取消</button><button type="button" class="agent-btn agent-btn-primary" data-ui-review-confirm><i data-lucide="wallet" aria-hidden="true"></i>确认付款并开卡</button></footer>
+</dialog>
+<dialog class="agent-purchase-dialog" id="agentPurchaseResult" aria-labelledby="purchaseResultTitle">
+    <header class="agent-purchase-dialog-head"><h2 id="purchaseResultTitle">采购结果</h2><button class="agent-icon-button" type="button" data-ui-dialog-close aria-label="关闭采购结果" title="关闭"><i data-lucide="x" aria-hidden="true"></i></button></header>
+    <div class="agent-purchase-dialog-body">
+        <div class="agent-purchase-result-heading"><span><i data-lucide="check" aria-hidden="true"></i></span><div><strong data-ui-result-heading></strong><p data-ui-result-order></p></div></div>
+        <div class="agent-purchase-code-list" data-ui-result-codes></div>
+        <p class="agent-field-help" data-ui-result-pending hidden>交付处理中</p>
+        <p class="agent-copy-status" data-ui-copy-status role="status" aria-live="polite"></p>
+    </div>
+    <footer class="agent-purchase-dialog-actions"><a class="agent-btn agent-btn-secondary" data-ui-result-link>查看订单详情<i data-lucide="arrow-up-right" aria-hidden="true"></i></a><button type="button" class="agent-btn agent-btn-primary" data-ui-copy-result><i data-lucide="copy" aria-hidden="true"></i>复制全部卡密</button></footer>
+</dialog>

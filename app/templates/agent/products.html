@@ -1,0 +1,69 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'products' %}
+{% from "agent/_macros.html" import money, pager, product_warranty_summary %}
+{% block title %}商品 - 客户工作台{% endblock %}
+{% block content %}
+<header class="agent-page-head agent-catalog-page-head"><div><span class="agent-page-eyebrow">客户工作台 / 采购</span><h1>商品采购</h1><p>选择所需商品与数量，采购完成后在订单中查看交付结果。</p></div><div class="agent-page-actions">
+    {% if purchase_url %}<a class="agent-btn agent-btn-secondary" href="{{ purchase_url }}" target="_blank" rel="noopener noreferrer">前往卡网购卡<i data-lucide="arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    <a class="agent-btn agent-btn-secondary" href="/agent/orders"><i data-lucide="receipt-text" aria-hidden="true"></i>采购订单</a>
+</div></header>
+{% if purchase_channel and purchase_channel.source_kind == 'platform' and not purchase_url %}
+<p class="agent-page-hint">平台充值入口暂未开放，请联系管理员。</p>
+{% endif %}
+<section class="agent-purchase-account" aria-label="采购账户">
+    <div class="agent-purchase-balance"><span><i data-lucide="wallet" aria-hidden="true"></i>可用积分</span><a class="agent-balance-link" href="/agent/ledger">{{ money(agent_summary.balance_minor|default(0, true)) }}<i data-lucide="chevron-right" aria-hidden="true"></i></a><small>采购直接从积分扣除</small></div>
+    <div class="agent-purchase-membership"><span>会员权益</span><a href="/agent/level"><i data-lucide="badge-check" aria-hidden="true"></i>会员成长计划<i data-lucide="arrow-up-right" aria-hidden="true"></i></a></div>
+    <a class="agent-btn" href="/agent/recharge"><i data-lucide="plus" aria-hidden="true"></i>积分充值</a>
+</section>
+<div class="agent-catalog-heading"><h2>全部商品 <span>{{ pagination.total|default(products|length) }}</span></h2><a class="agent-icon-button" href="/agent/products" title="刷新商品" aria-label="刷新商品"><i data-lucide="refresh-cw" aria-hidden="true"></i></a></div>
+<div class="agent-product-catalog agent-product-grid">
+{% for product in products|default([], true) %}
+<article class="agent-product-showcase{% if product.member_seat_type == 'premium' %} agent-product-showcase-premium{% endif %}" data-product-id="{{ product.id }}" data-allocation-mode="{{ product.seat_allocation_mode }}" data-delivery-mode="{{ product.delivery_mode }}" data-inventory-gates-purchase="{{ 'true' if product.inventory_gates_purchase else 'false' }}" data-purchase-supported="{{ 'true' if product.purchase_supported else 'false' }}">
+    <header class="agent-product-showcase-head">
+        <span class="agent-product-symbol"><i data-lucide="{{ 'file-json' if product.delivery_mode == 'json' else 'layers' }}" aria-hidden="true"></i></span>
+        <div class="agent-product-heading"><h2>{{ product.name|default('未命名商品', true) }}</h2><div class="agent-product-tags"><span class="agent-product-tag agent-product-tag-seat">{{ product.member_seat_type_label }}</span><span class="agent-product-tag">{{ '多账号质保码' if product.redemption_policy == 'multi_account' else product.warranty_label }}</span></div></div>
+    </header>
+    {% if product.description %}<p class="agent-product-description agent-product-intro">{{ product.description }}</p>{% endif %}
+    <div class="agent-product-commercial">
+        <div class="agent-product-price"><span>{{ product.price_label|default('采购价', true) }}</span><strong>{{ money(product.price_minor|default(0, true), product.price_label|default('采购价', true)) }}</strong><small class="agent-product-price-reference">平台价 {{ money(product.standard_price_minor|default(product.price_minor, true)) }}{% if product.pickup_price_minor is defined and product.pickup_price_minor is not none and product.price_label != '提货价' %} · 提货价 {{ money(product.pickup_price_minor) }}{% endif %}</small></div>
+        <span class="workspace-stock"><b data-product-stock-value data-product-seat-type="{{ product.inventory_seat_key }}">{{ product.available_seats_label }} {{ product.available_seats }} {{ '个账号' if product.delivery_mode == 'json' else '席' }}</b><small data-product-seat-label>{{ product.purchase_limit_label }}</small></span>
+    </div>
+    <div class="agent-product-specs"><span><i data-lucide="package-check" aria-hidden="true"></i>{{ product.delivery_mode_label }}</span><span><i data-lucide="clock-3" aria-hidden="true"></i>{% if product.redemption_policy == 'multi_account' %}{{ product.warranty_duration_hours }} 小时{% else %}{{ product.valid_duration_label }}{% endif %}</span></div>
+    <details class="agent-product-details" aria-label="交付详情">
+    <summary><span>查看完整交付规则</span><i data-lucide="chevron-down" aria-hidden="true"></i></summary>
+    {% if product.redemption_policy == 'multi_account' %}
+    <dl class="agent-product-facts">
+        <dt>卡密发放</dt><dd>每采购 1 件发放 1 张卡密</dd>
+        <dt>成功兑换</dt><dd>{% if product.max_redemptions is none %}每卡不限次数{% else %}每卡最多 {{ product.max_redemptions }} 次（含首次及换绑）{% endif %}</dd>
+        <dt>账号上限</dt><dd>每卡同时最多 {{ product.max_bindings }} 个账号</dd>
+        <dt>开始计时</dt><dd>{{ '采购开卡即计时' if product.warranty_start_mode == 'creation' else '首次成功兑换起算' }} {{ product.warranty_duration_hours }} 小时{% if product.warranty_start_mode == 'creation' %}，未兑换也计时{% endif %}</dd>
+        <dt>首次兑换</dt><dd>{% if product.warranty_start_mode == 'creation' %}须在整卡到期前兑换{% else %}采购开卡后 {{ product.activation_window_hours }} 小时{% if product.activation_window_hours and product.activation_window_hours % 24 == 0 %}（{{ (product.activation_window_hours / 24)|int }} 天）{% endif %}内{% endif %}</dd>
+        <dt>换绑规则</dt><dd>新增和换绑不续期；次数用完后已有账号可用至到期</dd>
+        <dt>到期处理</dt><dd>整卡到期或首次兑换超期后失效并自动清退</dd>
+        <dt>席位分配</dt><dd>{{ '下单即锁定具体席位资源，每卡占用 1 个绑定名额' if product.seat_allocation_mode == 'order' else '兑换成功时占用席位，开卡不锁位' }}</dd>
+    </dl>
+    {% else %}<dl class="agent-product-facts">
+        <dt>开始计时</dt><dd>{{ product.timing_label }}</dd>
+        <dt>卡密发放</dt><dd>{{ product.supply_label }}</dd>
+        <dt>库存占用</dt><dd>{{ product.seat_allocation_label }}</dd>
+    </dl>{% endif %}
+    </details>
+    <p class="agent-product-description agent-product-note">{{ product.purchase_note }}</p>
+    <div class="agent-product-checkout">
+        <form class="agent-form agent-product-buy-form" method="post" action="/agent/orders" data-agent-form data-purchase-confirm
+            data-product-name="{{ product.name }}" data-ui-price-minor="{{ product.price_minor|default(0, true) }}"
+            data-seat-rule="{{ product.member_seat_type_label }} · {{ product.warranty_label }} · {{ product.seat_allocation_label }}"
+            data-timing-rule="{{ product.timing_label }}" data-valid-duration="{{ product.valid_duration_label }}"
+            {% if product.redemption_policy == 'multi_account' %}data-policy-rule="{{ product_warranty_summary(product)|striptags }}"{% endif %}>
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <div class="agent-field"><label class="agent-sr-only" for="productQuantity{{ product.id }}">数量</label><div class="agent-quantity" data-ui-quantity><button type="button" data-ui-step="-1" title="减少数量" aria-label="减少 {{ product.name }} 数量" hidden><i data-lucide="minus" aria-hidden="true"></i></button><input id="productQuantity{{ product.id }}" name="quantity" class="agent-input" type="number" min="1" max="{{ product.purchase_limit if product.purchase_limit > 0 else 1 }}" value="1" data-product-quantity required><button type="button" data-ui-step="1" title="增加数量" aria-label="增加 {{ product.name }} 数量" hidden><i data-lucide="plus" aria-hidden="true"></i></button></div></div>
+            <button class="agent-btn agent-btn-primary" type="submit" data-ui-stock-empty="{{ 'false' if product.purchase_allowed else 'true' }}"{% if not product.purchase_allowed %} disabled{% endif %}><i data-lucide="shopping-bag" aria-hidden="true"></i><span data-ui-purchase-label>{{ '采购并开卡' if product.purchase_allowed else '暂不可采购' }}</span></button>
+        </form>
+        <p class="agent-checkout-hint">付款成功后自动进入订单，查看交付结果</p>
+    </div>
+</article>
+{% else %}<div class="agent-catalog-empty"><span class="agent-catalog-empty-icon"><i data-lucide="package-open" aria-hidden="true"></i></span><h2>暂无可售商品</h2><p>当前暂无可采购商品</p><div><a class="agent-btn agent-btn-primary" href="/agent/orders"><i data-lucide="receipt-text" aria-hidden="true"></i>查看订单</a><a class="agent-btn agent-btn-secondary" href="/agent/support"><i data-lucide="life-buoy" aria-hidden="true"></i>售后服务</a></div></div>{% endfor %}
+</div>
+{% if pagination.total_pages > 1 %}{{ pager(pagination, '/agent/products') }}{% endif %}
+{% include "agent/_purchase_dialogs.html" %}
+{% endblock %}

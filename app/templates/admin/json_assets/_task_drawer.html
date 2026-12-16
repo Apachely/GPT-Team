@@ -1,0 +1,29 @@
+<dialog class="json-task-drawer" id="jsonTaskDrawer" aria-labelledby="jsonTaskDrawerTitle">
+  <header class="json-drawer-heading">
+    <div><h2 id="jsonTaskDrawerTitle">任务详情</h2><span class="json-terminal-task" data-json-terminal-task></span></div>
+    <button type="button" class="btn btn-secondary json-icon-button" data-json-drawer-close title="关闭任务详情" aria-label="关闭任务详情" autofocus><i data-lucide="x" aria-hidden="true"></i></button>
+  </header>
+  <div class="json-task-snapshot" data-json-task-snapshot hidden>
+    <div class="json-task-facts"><strong data-json-task-email></strong><span data-json-task-status></span><span data-json-task-attempt></span><code data-json-task-id></code></div>
+    <ol class="json-stage-track" aria-label="任务执行阶段">{% for value, label in [('queued','排队'),('register','注册账号'),('verify','邮箱验证'),('workspace','分配工作区'),('export','导出 JSON'),('persist','入库')] %}<li data-json-stage="{{ value }}">{{ label }}</li>{% endfor %}</ol>
+    <p class="json-task-error" data-json-task-error hidden></p>
+  </div>
+  <form class="json-table-toolbar json-log-filter" data-json-log-filter>
+    <div class="json-search-field"><label class="agent-sr-only" for="logSearch">搜索任务日志</label><input id="logSearch" name="q" class="form-control" placeholder="搜索任务日志"></div>
+    <label class="agent-sr-only" for="logLevel">日志级别</label><select id="logLevel" name="level" class="form-control"><option value="">全部级别</option><option value="INFO">INFO</option><option value="WARN">WARN</option><option value="ERROR">ERROR</option></select>
+    <button type="submit" class="btn btn-secondary json-icon-button" title="筛选日志" aria-label="筛选日志"><i data-lucide="search" aria-hidden="true"></i></button>
+  </form>
+  <section class="json-terminal" aria-label="任务日志">
+    <header class="json-terminal-heading">
+      <h3><i data-lucide="terminal" aria-hidden="true"></i>任务日志</h3>
+    <div class="json-terminal-tools">
+      <label class="json-follow"><input type="checkbox" data-json-log-follow checked>跟随最新</label>
+      <button type="button" class="json-icon-button" data-json-live-pause title="暂停刷新" aria-label="暂停刷新" aria-pressed="false"><i data-lucide="pause" aria-hidden="true"></i></button>
+      <button type="button" class="json-icon-button" data-json-live-refresh title="刷新日志" aria-label="刷新日志"><i data-lucide="refresh-cw" aria-hidden="true"></i></button>
+      <button type="button" class="json-icon-button" data-json-log-download title="下载当前日志" aria-label="下载当前日志"><i data-lucide="download" aria-hidden="true"></i></button>
+    </div>
+    </header>
+    <pre class="json-live-output" data-json-live-log data-url="/admin/json-assets/logs/live" tabindex="0" aria-label="任务日志内容"></pre>
+    <footer class="json-terminal-footer"><span class="json-live-status" data-json-live-status role="status">待连接</span><span data-json-live-updated>最近 200 条操作日志</span></footer>
+  </section>
+</dialog>

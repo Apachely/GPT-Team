@@ -1,0 +1,411 @@
+{% extends announcement_base|default("base.html") %}
+
+{% block title %}公告管理 - 运营平台{% endblock %}
+
+{% block content %}
+<div class="team-dashboard-page announcement-workspace">
+    <div class="announcement-list-shell">
+        <div class="announcement-list-head">
+            <h2>公告列表</h2>
+            <button type="button" class="btn btn-primary" id="createAnnouncementBtn">
+                <i data-lucide="plus"></i><span>新增公告</span>
+            </button>
+        </div>
+        <div id="announcementLoading" class="announcement-state" hidden aria-live="polite">正在加载公告...</div>
+        <div id="announcementEmpty" class="announcement-state" hidden>
+            <i data-lucide="megaphone"></i>
+            <strong>还没有公告</strong>
+            <span>创建公告，选择展示位置与接收范围。</span>
+        </div>
+        <div id="announcementList" class="announcement-list" aria-live="polite"></div>
+    </div>
+</div>
+
+<div id="announcementEditor" class="modal-overlay announcement-editor-overlay" aria-hidden="true">
+    <div class="modal announcement-editor-dialog" role="dialog" aria-modal="true" aria-labelledby="announcementEditorTitle">
+        <div class="modal-header">
+            <h3 id="announcementEditorTitle">新增公告</h3>
+            <button type="button" class="modal-close" id="announcementEditorClose" aria-label="关闭">&times;</button>
+        </div>
+        <form id="announcementEditorForm">
+            <div class="modal-body announcement-editor-body">
+                <input type="hidden" id="announcementId">
+                <div class="form-group"><label for="announcementTitle">标题</label><input id="announcementTitle" class="form-control" maxlength="255" required></div>
+                <div class="form-group"><label for="announcementDisplayMode">展示形式</label><select id="announcementDisplayMode" class="form-control"><option value="scroll">滚动公告</option><option value="modal">弹窗公告</option><option value="both">滚动和弹窗</option></select></div>
+                {% if not distribution_announcements|default(false) %}<div class="form-group"><label for="announcementAudience">展示位置</label><select id="announcementAudience" class="form-control"><option value="all">兑换页与客户工作台</option><option value="user">兑换页</option><option value="agent">客户工作台</option></select></div>{% endif %}
+                <div class="form-group">
+                    <label for="announcementScope">接收范围</label><select id="announcementScope" class="form-control"><option value="all">{{ '公开展示' if distribution_announcements|default(false) else '全部可见用户' }}</option><option value="selected">指定客户类型、会员等级或用户</option></select>
+                    <p class="announcement-help">{{ '公开展示：在专属兑换页公开展示，并展示给关联客户。指定范围仅向符合条件的已登录客户展示。' if distribution_announcements|default(false) else '客户类型、会员等级与具体用户满足任一条件即可接收。匿名访客不会看到指定范围的公告。' }}</p>
+                    <div id="announcementTargets" hidden>
+                        <fieldset class="announcement-options"><legend>客户类型</legend><div id="announcementCustomerTypeOptions"></div></fieldset>
+                        <fieldset class="announcement-options"><legend>会员等级</legend><div id="announcementLevelOptions"></div></fieldset>
+                        <fieldset class="announcement-options"><legend>指定用户</legend><input type="search" id="announcementAccountSearch" class="form-control" placeholder="搜索名称、邮箱或用户编号" aria-label="搜索指定用户"><div id="announcementAccountOptions" class="announcement-account-options"></div></fieldset>
+                        <p class="announcement-help" id="announcementTargetSummary" role="status"></p>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="announcementMarkdown">内容（Markdown）</label>
+                    <textarea id="announcementMarkdown" class="form-control" rows="10" maxlength="100000" placeholder="请输入公告内容"></textarea>
+                </div>
+                <div class="announcement-form-grid">
+                    <div class="form-group">
+                        <label for="announcementSortOrder">排序值</label>
+                        <input type="number" id="announcementSortOrder" class="form-control" value="0" min="-1000000" max="1000000">
+                    </div>
+                    <div class="form-group announcement-toggle-field">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="announcementEnabled">
+                            <span>立即启用</span>
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label for="announcementStartsAt">开始时间</label>
+                        <input type="datetime-local" id="announcementStartsAt" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="announcementEndsAt">结束时间</label>
+                        <input type="datetime-local" id="announcementEndsAt" class="form-control">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer announcement-editor-actions">
+                <button type="button" class="btn btn-secondary" id="announcementEditorCancel">取消</button>
+                <button type="submit" class="btn btn-primary" id="announcementSaveBtn">保存公告</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .announcement-workspace { display: grid; gap: 18px; max-width: 1180px; }
+    .announcement-list-shell { padding: 18px; border: 1px solid var(--border-base); border-radius: 12px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+    .announcement-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 2px 2px 14px; border-bottom: 1px solid var(--border-base); }
+    .announcement-list-head h2 { margin: 0; color: var(--text-main); font-size: 1rem; }
+    .announcement-list-head .btn { width: auto; }
+    .announcement-list-head .btn svg { width: 16px; height: 16px; }
+
+    .announcement-state { display: grid; justify-items: center; gap: 6px; padding: 48px 20px; color: var(--text-muted); border: 1px dashed var(--border-base); border-radius: 10px; }
+    .announcement-state svg { width: 28px; height: 28px; color: var(--text-dim); }
+    .announcement-state strong { color: var(--text-main); font-size: .9rem; }
+    .announcement-state span { font-size: .78rem; }
+    .announcement-list { display: grid; gap: 10px; padding-top: 14px; }
+    .announcement-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; padding: 16px; border: 1px solid var(--border-base); border-radius: 10px; background: var(--bg-muted); transition: border-color 150ms ease, background-color 150ms ease, transform 150ms ease; }
+    .announcement-item:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-base)); background: var(--bg-surface); transform: translateY(-1px); }
+    .announcement-item-main { min-width: 0; }
+    .announcement-item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 7px; color: var(--text-main); font-size: .94rem; }
+    .announcement-badge { display: inline-flex; padding: 3px 8px; border-radius: 999px; color: var(--primary); background: var(--primary-soft); font-size: .68rem; font-weight: 700; }
+    .announcement-badge.off { color: var(--text-muted); background: var(--bg-surface); }
+    .announcement-item-preview { margin: 0 0 11px; color: var(--text-muted); font-size: .8rem; line-height: 1.5; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .announcement-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-dim); font-size: .72rem; }
+    .announcement-actions { display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 5px; max-width: none; white-space: nowrap; }
+    .announcement-actions .btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+    .announcement-actions .btn svg { width: 15px !important; height: 15px !important; flex: none !important; max-width: none !important; }
+    .announcement-actions .btn-danger { background: transparent; border-color: color-mix(in srgb, var(--danger) 35%, var(--border-base)); color: var(--danger); }
+    .announcement-actions .btn-danger:hover { background: var(--danger-soft); }
+    .announcement-editor-overlay { background: rgba(15, 23, 42, .32); align-items: center; justify-content: center; padding: 18px; }
+    .announcement-editor-dialog { width: min(680px, 100%); height: min(760px, calc(100vh - 36px)); max-height: calc(100vh - 36px); border: 1px solid var(--border-base); border-radius: 16px; background: var(--bg-surface); box-shadow: 0 24px 80px rgba(15, 23, 42, .24); transform: scale(.98) translateY(8px); }
+    .announcement-editor-overlay.show .announcement-editor-dialog { transform: scale(1) translateY(0); }
+    .announcement-editor-dialog { display: flex; flex-direction: column; }
+    .announcement-editor-dialog > form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; }
+    .announcement-editor-dialog > form > .modal-body { flex: 1 1 auto; min-height: 240px; overflow-y: auto; }
+    .announcement-editor-dialog > form > .modal-footer { flex: 0 0 auto; }
+    .announcement-editor-dialog .modal-header { padding: 1.15rem 1.4rem; background: var(--bg-surface); }
+    .announcement-editor-dialog .modal-body { padding: 1.25rem 1.4rem; background: var(--bg-main); }
+    .announcement-editor-body { display: grid; gap: 18px; }
+    .announcement-editor-body > .form-group, .announcement-form-grid { padding: 14px; border: 1px solid var(--border-base); border-radius: 10px; background: var(--bg-surface); }
+    .announcement-editor-body > .form-group { margin: 0; }
+    .announcement-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .announcement-form-grid .form-group { min-width: 0; margin: 0; }
+    .announcement-toggle-field { display: flex; align-items: center; }
+    .announcement-editor-body textarea { min-height: 190px; resize: vertical; line-height: 1.6; }
+    .announcement-editor-body .announcement-help { margin: 7px 0 0; color: var(--text-dim); font-size: .73rem; line-height: 1.45; }
+    .announcement-editor-actions { padding: .85rem 1.4rem; background: var(--bg-surface); }
+    .announcement-editor-actions .btn { width: auto; }
+    .announcement-actions button[hidden] { display: none !important; }
+    .announcement-options { min-width: 0; margin: 14px 0 0; padding: 10px; border: 1px solid var(--border-base); border-radius: 8px; }
+    .announcement-options legend { padding: 0 4px; font-size: 12px; color: var(--text-muted); }
+    .announcement-options label { display: flex; gap: 8px; align-items: flex-start; margin: 7px 0; font-size: 12px; overflow-wrap: anywhere; }
+    .announcement-options input[type="checkbox"] { flex: none; margin-top: 3px; }
+    .announcement-options label[hidden], .announcement-editor [hidden] { display: none; }
+    .announcement-account-options { max-height: 190px; overflow: auto; margin-top: 8px; }
+    .agent-portal .announcement-workspace, .agent-portal .announcement-editor-overlay { --border-base: var(--agent-line); --bg-surface: var(--agent-surface); --bg-muted: var(--agent-surface-soft); --bg-main: var(--agent-canvas); --text-main: var(--agent-ink); --text-muted: var(--agent-muted); --text-dim: var(--agent-muted); --primary: var(--agent-primary); --primary-soft: var(--agent-primary-soft); --danger: var(--agent-danger); --danger-soft: var(--agent-danger-soft); }
+    .agent-portal .announcement-editor-overlay { display: none; position: fixed; inset: 0; z-index: 160; }
+    .agent-portal .announcement-editor-overlay.show { display: flex; }
+    .agent-portal .announcement-editor-dialog .modal-header, .agent-portal .announcement-editor-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .agent-portal .announcement-editor-dialog .modal-header h3 { margin: 0; }
+    .agent-portal .announcement-editor-dialog .modal-close { border: 0; background: none; font-size: 24px; cursor: pointer; }
+    .agent-portal :is(.announcement-workspace, .announcement-editor-overlay) .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 8px 12px; border: 1px solid var(--agent-line); border-radius: 7px; background: var(--agent-surface); color: var(--agent-ink); cursor: pointer; }
+    .agent-portal :is(.announcement-workspace, .announcement-editor-overlay) .btn-primary { color: #fff; background: var(--agent-primary); border-color: var(--agent-primary); }
+    .agent-portal :is(.announcement-workspace, .announcement-editor-overlay) .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .agent-portal .announcement-editor-dialog .form-control { display: block; width: 100%; border: 1px solid var(--agent-line-strong); border-radius: 6px; padding: 9px 10px; background: var(--agent-surface); color: var(--agent-ink); }
+    .agent-portal .announcement-editor-dialog .form-group > label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; }
+    @media (max-width: 760px) {
+        .announcement-item { grid-template-columns: 1fr; }
+        .announcement-actions { justify-content: flex-start; }
+    }
+    @media (max-width: 520px) {
+        .announcement-list-shell { padding: 12px; }
+        .announcement-form-grid { grid-template-columns: 1fr; }
+        .announcement-editor-dialog .modal-header, .announcement-editor-dialog .modal-body, .announcement-editor-actions { padding-left: 1rem; padding-right: 1rem; }
+        .announcement-list-head { flex-direction: column; align-items: stretch; }
+        .announcement-list-head .btn { width: 100%; }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const endpoint = {{ ('/agent/distribution/announcements' if distribution_announcements|default(false) else '/admin/announcements')|tojson }};
+    const distributor = {{ distribution_announcements|default(false)|tojson }};
+    let announcements = {{ announcements|default([])|tojson }};
+    const showToast = (message, type) => window.AgentUI?.toast ? window.AgentUI.toast(message, type) : window.showToast(message, type);
+    const confirmAction = (message) => window.AgentUI?.confirm ? window.AgentUI.confirm(message) : window.confirmAction(message);
+    let editorGeneration = 0;
+    let optionsReady = false;
+    const list = document.getElementById('announcementList');
+    const empty = document.getElementById('announcementEmpty');
+    const loading = document.getElementById('announcementLoading');
+    const editor = document.getElementById('announcementEditor');
+    const form = document.getElementById('announcementEditorForm');
+    const saveBtn = document.getElementById('announcementSaveBtn');
+
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    const localInputValue = (value) => value ? String(value).slice(0, 16) : '';
+    const displayTime = (value, fallback) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : fallback;
+    const setButtonLoading = (button, active, label = '处理中...') => {
+        if (!button) return;
+        if (active) {
+            button.dataset.originalText = button.textContent;
+            button.disabled = true;
+            button.textContent = label;
+        } else {
+            button.disabled = false;
+            button.textContent = button.dataset.originalText || button.textContent;
+        }
+    };
+    const api = async (url, options = {}) => {
+        const response = await fetch(url, options);
+        const rawText = await response.text();
+        let data = {};
+        try { data = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || data.detail || data.message || data.reason || `请求失败（HTTP ${response.status}）`);
+        }
+        return data;
+    };
+
+    function render() {
+        empty.hidden = announcements.length > 0;
+        list.innerHTML = announcements.map((item, index) => `
+            <article class="announcement-item" data-id="${Number(item.id)}">
+                <div class="announcement-item-main">
+                    <h4 class="announcement-item-title">
+                        <span>${escapeHtml(item.title || (item.markdown || '（无正文）').split(/\r?\n/).find(line => line.trim()) || '（无正文）')}</span>
+                        <span class="announcement-badge ${item.enabled ? '' : 'off'}">${item.enabled ? '已启用' : '已停用'}</span>
+                    </h4>
+                    <p class="announcement-item-preview">${escapeHtml(item.markdown || '（无正文）')}</p>
+                    <div class="announcement-meta">
+                        <span>${escapeHtml(item.owner_agent_id ? `客户公告 · ${item.owner_agent_no || '#' + item.owner_agent_id}` : '平台公告')}</span>
+                        <span>${escapeHtml(targetSummary(item))}</span><span>排序 ${Number(item.sort_order || 0)}</span>
+                        <span>${escapeHtml(displayTime(item.starts_at, '立即开始'))} 至 ${escapeHtml(displayTime(item.ends_at, '长期'))}</span>
+                        <span>更新 ${escapeHtml(displayTime(item.updated_at, '-'))}</span>
+                    </div>
+                </div>
+                <div class="announcement-actions">
+                    <button type="button" ${distributor ? 'hidden' : ''} class="btn btn-secondary btn-icon-only" data-action="up" aria-label="上移" title="上移" ${index === 0 ? 'disabled' : ''}><i data-lucide="arrow-up"></i></button>
+                    <button type="button" ${distributor ? 'hidden' : ''} class="btn btn-secondary btn-icon-only" data-action="down" aria-label="下移" title="下移" ${index === announcements.length - 1 ? 'disabled' : ''}><i data-lucide="arrow-down"></i></button>
+                    <button type="button" class="btn btn-secondary btn-icon-only" data-action="toggle" aria-label="${item.enabled ? '停用' : '启用'}" title="${item.enabled ? '停用' : '启用'}"><i data-lucide="${item.enabled ? 'pause' : 'play'}"></i></button>
+                    <button type="button" class="btn btn-secondary btn-icon-only" data-action="edit" aria-label="编辑" title="编辑"><i data-lucide="pencil"></i></button>
+                    <button type="button" class="btn btn-danger btn-icon-only" data-action="delete" aria-label="删除" title="删除"><i data-lucide="trash-2"></i></button>
+                </div>
+            </article>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+    }
+
+    const customerTypeLabels = { platform: '平台客户', direct: '直属客户', distributor: '已授权分销' };
+    const targetSummary = item => item.target_scope !== 'selected' ? (distributor || item.owner_agent_id ? '公开展示' : '全部可见用户') : [...(item.target_customer_types || []).map(value => customerTypeLabels[value] || value), `${(item.target_level_ranks || []).length} 个会员等级`, `${(item.target_account_ids || []).length} 位指定用户`].join(' / ') + '（满足任一项可见）';
+    const checked = selector => Array.from(document.querySelectorAll(selector + ' input:checked')).map(input => Number(input.value));
+    const checkedCustomerTypes = () => Array.from(document.querySelectorAll('#announcementCustomerTypeOptions input:checked')).map(input => input.value);
+    function syncTargets() {
+        const selected = document.getElementById('announcementScope').value === 'selected';
+        document.getElementById('announcementTargets').hidden = !selected;
+        const types = checkedCustomerTypes(), levels = checked('#announcementLevelOptions'), accounts = checked('#announcementAccountOptions');
+        document.getElementById('announcementTargetSummary').textContent = types.length || levels.length || accounts.length ? `已选 ${types.length} 种客户类型、${levels.length} 个等级、${accounts.length} 位用户，满足任一条件即可接收。` : '尚未选择接收对象：无人可见，可保存草稿；发布前请至少选择一项。';
+    }
+    function fillOptions(containerId, values, selected, getLabel, getId) {
+        const container = document.getElementById(containerId); container.replaceChildren();
+        const rows = [...values];
+        selected.forEach(id => { if (!rows.some(row => Number(getId(row)) === Number(id))) rows.push({ id, rank: id, name: `已选编号 #${id}`, username: `已选用户 #${id}` }); });
+        rows.forEach(row => { const label = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span'); input.type = 'checkbox'; input.value = String(getId(row)); input.checked = selected.includes(Number(getId(row))); text.textContent = getLabel(row); label.append(input, text); container.appendChild(label); });
+        if (!rows.length) container.textContent = '暂无可选对象';
+    }
+    async function openEditor(item = null) {
+        const generation = ++editorGeneration;
+        optionsReady = false; saveBtn.disabled = true;
+        document.getElementById('announcementTitle').value = item?.title || '';
+        document.getElementById('announcementDisplayMode').value = item?.display_mode || 'scroll';
+        if (document.getElementById('announcementAudience')) document.getElementById('announcementAudience').value = item?.audience || 'all';
+        document.getElementById('announcementScope').value = item?.target_scope || 'all';
+        document.querySelector('#announcementScope option[value="all"]').textContent = distributor || item?.owner_agent_id ? '公开展示' : '全部可见用户';
+        document.getElementById('announcementAccountSearch').value = '';
+        document.getElementById('announcementCustomerTypeOptions').textContent = '加载中…';
+        document.getElementById('announcementLevelOptions').textContent = '加载中…';
+        document.getElementById('announcementAccountOptions').textContent = '加载中…';
+        syncTargets();
+        document.getElementById('announcementEditorTitle').textContent = item ? '编辑公告' : '新增公告';
+        document.getElementById('announcementId').value = item?.id || '';
+        document.getElementById('announcementMarkdown').value = item?.markdown || '';
+        document.getElementById('announcementSortOrder').value = item?.sort_order ?? announcements.length;
+        document.getElementById('announcementEnabled').checked = Boolean(item?.enabled);
+        document.getElementById('announcementStartsAt').value = localInputValue(item?.starts_at);
+        document.getElementById('announcementEndsAt').value = localInputValue(item?.ends_at);
+        editor.classList.add('show');
+        editor.setAttribute('aria-hidden', 'false');
+        document.getElementById('announcementTitle').focus();
+        try {
+            const options = await api(`${endpoint}/options${!distributor && item?.owner_agent_id ? `?owner_agent_id=${Number(item.owner_agent_id)}` : ''}`);
+            if (generation !== editorGeneration) return;
+            const typesContainer = document.getElementById('announcementCustomerTypeOptions');
+            typesContainer.replaceChildren();
+            for (const type of options.customer_types || []) {
+                const label = document.createElement('label'), input = document.createElement('input');
+                input.type = 'checkbox'; input.value = type.value; input.checked = (item?.target_customer_types || []).includes(type.value);
+                label.append(input, document.createTextNode(type.label)); typesContainer.appendChild(label);
+            }
+            fillOptions('announcementLevelOptions', options.levels || [], item?.target_level_ranks || [], row => String(row.name || `L${row.rank}`).replaceAll('代理', '会员'), row => row.rank);
+            fillOptions('announcementAccountOptions', options.accounts || [], item?.target_account_ids || [], row => `${row.display_name || row.username || '用户'} · ${row.email || row.username || ''} · #${row.id}`, row => row.id);
+            optionsReady = true; saveBtn.disabled = false; syncTargets();
+        } catch (error) { if (generation === editorGeneration) showToast(error.message || '接收对象读取失败，请关闭后重试', 'error'); }
+    }
+
+    function closeEditor() {
+        ++editorGeneration;
+        editor.classList.remove('show');
+        editor.setAttribute('aria-hidden', 'true');
+        form.reset();
+    }
+
+    async function refresh() {
+        loading.hidden = false;
+        list.hidden = true;
+        try {
+            const data = await api(endpoint);
+            announcements = data.announcements || data.items || [];
+            render();
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            loading.hidden = true;
+            list.hidden = false;
+        }
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!optionsReady) return showToast('接收对象仍在加载，请稍后再试', 'error');
+        const id = document.getElementById('announcementId').value;
+        const startsAt = document.getElementById('announcementStartsAt').value;
+        const endsAt = document.getElementById('announcementEndsAt').value;
+        const payload = {
+            title: document.getElementById('announcementTitle').value.trim(),
+            display_mode: document.getElementById('announcementDisplayMode').value,
+            audience: distributor ? 'all' : document.getElementById('announcementAudience').value,
+            target_scope: document.getElementById('announcementScope').value,
+            target_level_ranks: document.getElementById('announcementScope').value === 'selected' ? checked('#announcementLevelOptions') : [],
+            target_account_ids: document.getElementById('announcementScope').value === 'selected' ? checked('#announcementAccountOptions') : [],
+            target_customer_types: document.getElementById('announcementScope').value === 'selected' ? checkedCustomerTypes() : [],
+            markdown: document.getElementById('announcementMarkdown').value,
+            enabled: document.getElementById('announcementEnabled').checked,
+            sort_order: Number(document.getElementById('announcementSortOrder').value || 0),
+            starts_at: startsAt || null,
+            ends_at: endsAt || null
+        };
+        if (payload.enabled && payload.target_scope === 'selected' && !payload.target_level_ranks.length && !payload.target_account_ids.length && !payload.target_customer_types.length) return showToast('请先选择客户类型、会员等级或用户，也可取消立即启用保存草稿。', 'error');
+        if (payload.starts_at && payload.ends_at && payload.starts_at >= payload.ends_at) {
+            return showToast('结束时间必须晚于开始时间', 'error');
+        }
+
+        setButtonLoading(saveBtn, true, '保存中...');
+        showToast('正在保存公告...', 'info');
+        try {
+            const data = await api(id ? `${endpoint}/${id}` : endpoint, {
+                method: id ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            closeEditor();
+            showToast(data.message || '公告已保存', 'success');
+            await refresh();
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            setButtonLoading(saveBtn, false);
+        }
+    });
+
+    list.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-action]');
+        const itemElement = event.target.closest('[data-id]');
+        if (!button || !itemElement) return;
+        const id = Number(itemElement.dataset.id);
+        const index = announcements.findIndex(item => Number(item.id) === id);
+        const item = announcements[index];
+        if (!item) return;
+        const action = button.dataset.action;
+
+        if (action === 'edit') return openEditor(item);
+        if (action === 'delete' && !(await confirmAction(`确定删除公告“${item.title}”吗？`))) return;
+
+        if (action === 'toggle' && !item.enabled && item.target_scope === 'selected' && !(item.target_level_ranks || []).length && !(item.target_account_ids || []).length && !(item.target_customer_types || []).length) return showToast('请编辑公告并选择接收对象后再发布。', 'error');
+        setButtonLoading(button, true);
+        try {
+            if (action === 'delete') {
+                const data = await api(`${endpoint}/${id}`, { method: 'DELETE' });
+                showToast(data.message || '公告已删除', 'success');
+            } else if (action === 'toggle') {
+                const data = await api(`${endpoint}/${id}/enabled`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: !item.enabled })
+                });
+                showToast(data.message || '公告状态已更新', 'success');
+            } else if (action === 'up' || action === 'down') {
+                const swapIndex = action === 'up' ? index - 1 : index + 1;
+                if (swapIndex < 0 || swapIndex >= announcements.length) return;
+                const ids = announcements.map(entry => Number(entry.id));
+                [ids[index], ids[swapIndex]] = [ids[swapIndex], ids[index]];
+                const data = await api('/admin/announcements/reorder', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids })
+                });
+                announcements = data.announcements || announcements;
+                render();
+                showToast(data.message || '排序已保存', 'success');
+                return;
+            }
+            await refresh();
+        } catch (error) {
+            showToast(error.message, 'error');
+        } finally {
+            if (document.body.contains(button)) setButtonLoading(button, false);
+        }
+    });
+
+    document.getElementById('createAnnouncementBtn').addEventListener('click', () => openEditor());
+    document.getElementById('announcementEditorClose').addEventListener('click', closeEditor);
+    document.getElementById('announcementEditorCancel').addEventListener('click', closeEditor);
+    editor.addEventListener('click', (event) => { if (event.target === editor) closeEditor(); });
+    document.getElementById('announcementScope').addEventListener('change', syncTargets);
+    document.getElementById('announcementTargets').addEventListener('change', syncTargets);
+    document.getElementById('announcementAccountSearch').addEventListener('input', event => { const query = event.target.value.trim().toLowerCase(); document.querySelectorAll('#announcementAccountOptions label').forEach(label => { label.hidden = !label.textContent.toLowerCase().includes(query); }); });
+    editor.addEventListener('keydown', event => { if (event.key === 'Escape' && !saveBtn.disabled) closeEditor(); });
+    render();
+    if (distributor) refresh();
+})();
+</script>
+{% endblock %}

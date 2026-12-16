@@ -1,0 +1,48 @@
+.agent-notices { margin: -4px 0 24px; min-width: 0; --agent-line: var(--el-border-color, #dce2e8); --agent-ink: var(--el-text-color-primary, #202932); --agent-surface: var(--el-bg-color, #fff); --agent-surface-soft: var(--el-fill-color-light, #f4f6f8); --agent-muted: var(--el-text-color-secondary, #65717c); --agent-primary: var(--el-color-primary, #2563eb); }
+.agent-notices[hidden], .agent-notice-bar[hidden], .agent-notices button[hidden] { display: none !important; }
+.agent-notices[data-dialog-only] { margin: 0; }
+.agent-notice-bar { display: flex; gap: 16px; align-items: center; min-height: 56px; padding: 8px 12px 8px 16px; border: 1px solid #afcafa; border-left: 4px solid #2563eb; border-radius: 6px; background: #e8f1ff; color: #254b87; box-shadow: 0 2px 6px #1e4c9010; }
+.agent-notice-label { display: inline-flex; gap: 8px; align-items: center; flex: none; font-size: 14px; color: #174da2; }
+.agent-notice-label svg { color: #2563eb; width: 20px; height: 20px; }
+.agent-notice-preview { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; padding: 7px 0; border: 0; background: transparent; color: #234578; cursor: pointer; text-align: left; font-weight: 500; }
+.agent-notice-viewport { display: block; overflow: hidden; min-width: 0; flex: 1; }
+.agent-notice-track { display: block; width: max-content; white-space: nowrap; }
+.agent-notice-preview > svg { color: #2563eb; width: 16px; }
+.agent-notice-preview:hover { color: #174da2; }
+.agent-notice-controls { display: flex; align-items: center; gap: 2px; flex: none; }
+.agent-notices .agent-icon-button { width: 30px; height: 30px; min-height: 30px; border: 0; background: transparent; color: #28589e; }
+.agent-notices .agent-icon-button:hover, .agent-notices [data-notice-pause][aria-pressed="true"] { background: #cfe1ff; }
+.agent-notices [data-notice-pause] > span { display: flex; align-items: center; justify-content: center; }
+.agent-notices [data-notice-pause] > span[hidden] { display: none; }
+.agent-notice-count { width: 42px; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+.agent-notice-dialog { width: min(640px, calc(100% - 32px)); max-height: min(720px, calc(100dvh - 40px)); padding: 0; border: 1px solid var(--agent-line); border-radius: 8px; color: var(--agent-ink); background: var(--agent-surface); box-shadow: 0 20px 64px #142a3233; }
+.agent-notice-dialog[open] { display: flex; flex-direction: column; animation: notice-enter 160ms ease-out; }
+.agent-notice-dialog::backdrop { background: #202a3266; }
+.agent-notice-dialog-head, .agent-notice-dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; flex: none; }
+.agent-notice-dialog-head { border-bottom: 1px solid var(--agent-line); }
+.agent-notice-dialog-head h2 { margin: 0; }
+.agent-notice-dialog-foot { border-top: 1px solid var(--agent-line); background: var(--agent-surface-soft); }
+.agent-notice-dialog-foot time { font-size: 12px; color: var(--agent-muted); }
+.agent-notice-body { padding: 20px; overflow: auto; min-height: 0; overflow-wrap: anywhere; line-height: 1.8; }
+.agent-notice-body :is(h1,h2,h3,h4,h5,h6) { font-size: 16px; margin: 18px 0 8px; }
+.agent-notice-body > :first-child { margin-top: 0; }
+.agent-notice-body > :last-child { margin-bottom: 0; }
+.agent-notice-body a { color: var(--agent-primary); text-decoration: underline; }
+.agent-notice-body pre { padding: 12px; background: var(--agent-surface-soft); overflow-x: auto; white-space: pre-wrap; }
+.agent-notice-body blockquote { border-left: 3px solid #79b6aa; margin: 12px 0; padding-left: 12px; color: var(--agent-muted); }
+.agent-notice-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.agent-notice-body :is(td,th) { border: 1px solid var(--agent-line); padding: 6px 10px; }
+@keyframes notice-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 600px) {
+    .agent-notice-bar { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 0 8px; padding: 8px 10px; }
+    .agent-notice-label { grid-column: 1; font-size: 12px; gap: 6px; }
+    .agent-notice-label svg { width: 18px; height: 18px; }
+    .agent-notice-controls { grid-column: 2; grid-row: 1; }
+    .agent-notice-preview { grid-column: 1 / -1; font-size: 13px; }
+    .agent-notice-controls .agent-icon-button { width: 28px; height: 28px; min-height: 28px; }
+    .agent-notice-count { width: 36px; }
+    .agent-notice-dialog-head, .agent-notice-dialog-foot, .agent-notice-body { padding: 14px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .agent-notice-dialog[open] { animation: none; }
+}

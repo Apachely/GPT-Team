@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% set active_page = 'settings' %}
+{% from "admin/agents/_module.html" import system_navigation %}
+{% block title %}SMTP 配置 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module smtp-page">
+    {{ system_navigation('smtp') }}
+    {% include "admin/settings/_smtp_panel.html" %}
+</div>
+{% endblock %}
+{% block extra_js %}{% include "admin/settings/_smtp_script.html" %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

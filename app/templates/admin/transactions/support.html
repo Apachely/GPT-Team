@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "admin/agents/_module.html" import admin_widgets %}
+{% block title %}售后处理 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+  {{ admin_widgets() }}
+  <header class="agent-admin-header"><h1>售后处理</h1></header>
+  <form class="agent-admin-filters" method="get">
+    <div class="form-group"><label>搜索</label><input class="form-control" name="q" value="{{ q }}" placeholder="卡密 / 问题描述"></div>
+    <div class="form-group"><label>状态</label><select class="form-control" name="state"><option value="">全部状态</option>{% for key,label in support_states.items() %}<option value="{{ key }}"{% if state == key %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary">筛选</button>
+  </form>
+  <div class="table-container"><table class="data-table"><thead><tr><th>工单</th><th>卡密 / 订单</th><th>问题</th><th>状态</th><th>处理结果</th><th>提交时间</th><th>操作</th></tr></thead><tbody>
+    {% for ticket, code in tickets %}<tr>
+      <td>#{{ ticket.id }}<div class="agent-admin-secondary">{{ '会员' if ticket.requester_type == 'agent' else '用户' }}</div></td>
+      <td>{{ code or '-' }}{% if ticket.order_id %}<div><a href="/admin/agent-orders/{{ ticket.order_id }}">订单 #{{ ticket.order_id }}</a></div>{% endif %}</td>
+      <td class="workspace-support-copy">{{ ticket.reason }}</td><td>{{ support_states.get(ticket.status, ticket.status) }}</td><td class="workspace-support-copy">{{ ticket.resolution or '-' }}</td><td>{{ ticket.created_at|format_datetime }}</td>
+      <td>{% if ticket.status in ['pending','reviewing','waiting_user'] %}<button type="button" class="btn btn-secondary btn-sm" data-workspace-support="{{ {'id':ticket.id,'status':ticket.status,'resolution':ticket.resolution or '', 'updated_at':ticket.updated_at.isoformat()}|tojson|forceescape }}" data-admin-open-form="#supportEditForm">处理</button>{% else %}<span class="text-muted">已结束</span>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="7"><div class="empty-state"><p>暂无售后工单</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "admin/transactions/_pagination.html" %}
+  <div id="supportEditForm" class="modal-overlay" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="supportEditTitle">
+    <header class="modal-header"><h3 id="supportEditTitle">处理工单</h3><button type="button" class="modal-close" data-admin-close-form aria-label="关闭">&times;</button></header>
+    <div class="modal-body"><form id="supportEditBody" method="post" data-admin-form>
+      <input type="hidden" name="expected_status">
+      <input type="hidden" name="expected_updated_at">
+      <div class="form-group"><label>处理状态</label><select name="status" class="form-control"><option value="reviewing">处理中</option><option value="waiting_user">待补充</option><option value="closed">已关闭</option><option value="rejected">已驳回</option></select></div>
+      <div class="form-group"><label>处理结果</label><textarea class="form-control" name="resolution" rows="5" maxlength="4000" required></textarea></div>
+    </form></div>
+    <footer class="modal-footer"><button type="button" class="btn btn-secondary" data-admin-close-form>取消</button><button type="submit" form="supportEditBody" class="btn btn-primary">保存处理结果</button></footer>
+  </div></div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

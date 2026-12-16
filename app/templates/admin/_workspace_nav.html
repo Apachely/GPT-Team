@@ -1,0 +1,43 @@
+{% macro sidebar(area) -%}
+<nav class="sidebar-nav" aria-label="后台主导航">
+    <ul class="sidebar-menu">
+    {% for key, label, icon, href in [
+        ('workspaces', '工作区', 'panels-top-left', '/admin/'),
+        ('mailboxes', '邮箱池', 'mail', '/admin/json-assets?section=mailbox_pool'),
+        ('accounts', '账号中心', 'database', '/admin/json-assets'),
+        ('catalog', '商品与卡密', 'package', '/admin/card-products'),
+        ('transactions', '交易管理', 'receipt-text', '/admin/agent-orders'),
+        ('agents', '会员运营', 'users', '/admin/agents'),
+        ('settings', '系统设置', 'settings-2', '/admin/settings')
+    ] %}
+        <li class="menu-item{% if area == key %} active{% endif %}">
+            <a href="{{ href }}"{% if area == key %} aria-current="page"{% endif %}>
+                <span class="menu-icon" data-lucide="{{ icon }}"></span>
+                <span class="menu-text">{{ label }}</span>
+            </a>
+        </li>
+    {% endfor %}
+    </ul>
+</nav>
+{%- endmacro %}
+
+{% macro tabs(area, path) -%}
+{% set items = [] %}
+{% if area == 'catalog' %}
+    {% set items = [('商品', '/admin/card-products'), ('卡密', '/admin/codes')] %}
+{% elif area == 'transactions' %}
+    {% set items = [('订单', '/admin/agent-orders'), ('交付记录', '/admin/deliveries'), ('售后', '/admin/support')] %}
+{% elif area == 'agents' %}
+    {% set items = [('会员', '/admin/agents'), ('申请', '/admin/agents/applications'), ('价格规则', '/admin/agent-pricing'), ('资金', '/admin/wallet-ledger')] %}
+{% elif area == 'settings' %}
+    {% set items = [('供应通道', '/admin/settings#settings-runtime'), ('站点', '/admin/settings#settings-site-identity'), ('维护', '/admin/settings#settings-refresh')] %}
+{% endif %}
+{% if items %}
+<nav class="workspace-tabs" aria-label="{{ {'catalog':'商品与卡密', 'transactions':'交易管理', 'agents':'会员运营', 'settings':'系统设置'}.get(area) }}">
+    {% for label, href in items %}
+    {% set selected = path == href or (href == '/admin/agent-orders' and path.startswith('/admin/agent-orders/')) or (href == '/admin/deliveries' and path == '/admin/records') or (href == '/admin/agent-pricing' and path == '/admin/agent-levels') or (href == '/admin/wallet-ledger' and path == '/admin/recharge-cards') or (href == '/admin/agents' and path.startswith('/admin/agents/') and not path.startswith('/admin/agents/applications')) %}
+    <a href="{{ href }}"{% if selected %} class="active" aria-current="page"{% endif %}{% if area == 'settings' %} data-settings-category="{{ loop.index0 }}"{% endif %}>{{ label }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}

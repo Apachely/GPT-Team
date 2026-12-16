@@ -1,0 +1,39 @@
+{% macro navigation(active_page, summary={}) %}
+{% set items = [
+    ('/agent/products', '商品采购', 'shopping-bag', ['products']),
+    ('/agent/level', '会员成长计划', 'trending-up', ['level']),
+    ('/agent/orders', '订单管理', 'receipt', ['orders', 'order_detail']),
+    ('/agent/support', '售后服务', 'life-buoy', ['support']),
+    ('/agent/ledger', '钱包账本', 'wallet', ['ledger', 'recharge']),
+    ('/agent/profile', '账号资料', 'user', ['profile']),
+    ('/agent/invites', '邀请用户', 'ticket', ['invites'])
+] %}
+{% set can_distribute = summary.distribution_authorized|default(summary.can_distribute|default(summary.distribution_enabled|default(false, true), true), true) %}
+{% if can_distribute %}{% set items = items + [
+    ('/agent/network', '分销中心', 'network', ['network', 'pricing', 'cdks', 'announcements'])
+] %}{% endif %}
+<nav class="agent-nav" aria-label="客户功能">
+{% for url, label, icon, pages in items %}
+    <a href="{{ url }}" class="agent-nav-link{% if active_page in pages %} active{% endif %}" title="{{ label }}"{% if active_page in pages %} aria-current="page"{% endif %}><span class="agent-nav-mark"><i data-lucide="{{ icon }}" aria-hidden="true"></i></span><span class="agent-nav-text">{{ label }}</span></a>
+{% endfor %}
+</nav>
+{% endmacro %}
+
+{% set breadcrumb_items = [
+    ('/agent/network', '分销中心', 'network', ['network', 'pricing', 'cdks', 'announcements']),
+    ('/agent/products', '商品采购', 'shopping-bag', ['products']),
+    ('/agent/level', '会员成长计划', 'trending-up', ['level']),
+    ('/agent/orders', '订单管理', 'receipt', ['orders', 'order_detail']),
+    ('/agent/support', '售后服务', 'life-buoy', ['support']),
+    ('/agent/ledger', '钱包账本', 'wallet', ['ledger', 'recharge']),
+    ('/agent/invites', '邀请用户', 'ticket', ['invites'])
+] %}
+{% macro breadcrumb(active_page) %}
+<nav class="agent-breadcrumb" aria-label="面包屑"><ol>
+    <li><a href="/agent/profile">账号资料</a></li>
+    {% for url, label, icon, pages in breadcrumb_items if active_page in pages %}
+    <li><i data-lucide="chevron-right" aria-hidden="true"></i>{% if active_page == 'order_detail' %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>
+    {% endfor %}
+    {% if active_page == 'order_detail' %}<li><i data-lucide="chevron-right" aria-hidden="true"></i><span aria-current="page">订单详情</span></li>{% endif %}
+</ol></nav>
+{% endmacro %}

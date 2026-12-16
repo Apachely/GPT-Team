@@ -1,0 +1,53 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'orders' %}
+{% from "agent/_macros.html" import money, status_badge %}
+{% block title %}订单 - 客户工作台{% endblock %}
+{% block content %}
+<div class="agent-page-head"><div><h1>订单</h1></div><a class="agent-btn agent-btn-primary" href="/agent/products"><i data-lucide="shopping-bag" aria-hidden="true"></i>采购商品</a></div>
+{% if can_view_customer_orders %}<nav class="agent-order-scopes" aria-label="订单范围">
+    {% for value, label in [('own', '我的订单'), ('customers', '客户订单'), ('all', '全部订单')] %}<a class="{% if filters.scope == value %}active{% endif %}" href="/agent/orders?scope={{ value }}&amp;q={{ filters.q|urlencode }}&amp;status={{ filters.status|urlencode }}&amp;start_date={{ filters.start_date|urlencode }}&amp;end_date={{ filters.end_date|urlencode }}"{% if filters.scope == value %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>{% endif %}
+<section class="agent-card agent-order-filters" aria-label="订单筛选">
+    <form class="agent-filter-form" method="get" action="/agent/orders">
+        <input type="hidden" name="scope" value="{{ filters.scope }}">
+        <div class="agent-field"><label for="orderSearch">搜索订单</label><input id="orderSearch" name="q" class="agent-input" value="{{ filters.q }}" placeholder="订单号 / 卡密 / 商品 / 客户"></div>
+        <div class="agent-field"><label for="orderStatus">支付状态</label><select id="orderStatus" name="status" class="agent-select">{% for value, label in [('', '全部状态'), ('paid', '已支付'), ('partially_refunded', '部分退款'), ('refunded', '已退款'), ('cancelled', '已取消')] %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="agent-field"><label for="orderStart">开始日期</label><input id="orderStart" name="start_date" class="agent-input" type="date" value="{{ filters.start_date }}"></div>
+        <div class="agent-field"><label for="orderEnd">结束日期</label><input id="orderEnd" name="end_date" class="agent-input" type="date" value="{{ filters.end_date }}"></div>
+        <div class="agent-form-actions"><button class="agent-btn agent-btn-primary" type="submit"><i data-lucide="search" aria-hidden="true"></i>查询</button><a class="agent-btn agent-btn-secondary" href="/agent/orders?scope={{ filters.scope }}"><i data-lucide="rotate-ccw" aria-hidden="true"></i>重置</a></div>
+    </form>
+</section>
+<section class="agent-order-stats" aria-label="订单统计">
+    <dl class="agent-kv-list">
+        <div><dt>今日净额</dt><dd>{{ money(order_stats.today_net_minor) }}</dd><small>{{ order_stats.today_order_count }} 笔已支付订单</small></div>
+        <div><dt>筛选订单</dt><dd>{{ order_stats.order_count }}</dd><small>{{ order_stats.paid_order_count }} 笔已支付</small></div>
+        <div><dt>净额</dt><dd>{{ money(order_stats.net_minor) }}</dd><small>成交 {{ money(order_stats.sales_minor) }}</small></div>
+        <div><dt>退款</dt><dd>{{ money(order_stats.refund_minor) }}</dd><small>{{ order_stats.refunded_order_count }} 笔发生退款</small></div>
+        {% if can_view_customer_orders and filters.scope != 'own' %}<div><dt>客户订单收益</dt><dd>{{ money(order_stats.commission_net_minor) }}</dd><small>已扣除退款冲回</small></div>{% endif %}
+    </dl>
+    <p class="agent-muted">当前筛选 · {{ order_stats.timezone }} · 按下单日期</p>
+</section>
+<section class="agent-card agent-card-flush">
+    <div class="agent-table-wrap agent-mobile-cards"><table class="agent-table"><thead><tr><th>订单号</th>{% if can_view_customer_orders %}<th>所属客户</th>{% endif %}<th>商品</th><th>数量</th><th>金额</th><th>退款</th><th>我的返佣</th><th>交付状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+    {% for order in orders %}<tr data-order-id="{{ order.id }}">
+        <td data-label="订单号"><a class="agent-link" href="/agent/orders/{{ order.id }}?{{ order_page_query }}&amp;page={{ pagination.current_page }}">{{ order.order_no }}</a></td>
+        {% if can_view_customer_orders %}<td data-label="所属客户">{{ '我' if order.is_own else order.owner_name }}<small>{{ order.owner_agent_no|default('', true) }}</small></td>{% endif %}
+        <td data-label="商品">{% for item in order['items'] %}<div>{{ item.product_name }}{% if order['items']|length > 1 %} × {{ item.quantity }}{% endif %}</div>{% else %}{{ order.product_name }}{% endfor %}</td>
+        <td data-label="数量">{{ order.quantity }}</td><td data-label="金额">{{ money(order.amount_minor) }}</td>
+        <td data-label="退款">{% if order.refunded_amount %}{{ money(order.refunded_amount) }} · {{ order.payment_status_label }}{% else %}—{% endif %}</td>
+        <td data-label="我的返佣">{{ money(order.commission_net_amount) }}<small>毛额 {{ money(order.commission_gross_amount) }} · 冲回 {{ money(order.commission_reversed_amount) }}</small></td>
+        <td data-label="交付状态">{{ status_badge(order.delivery_status, order.delivery_status_label) }}</td><td data-label="创建时间">{{ order.created_at }}</td>
+        <td data-label="操作"><a class="agent-link" href="/agent/orders/{{ order.id }}?{{ order_page_query }}&amp;page={{ pagination.current_page }}">详情</a></td>
+    </tr>{% else %}<tr><td colspan="{{ 10 if can_view_customer_orders else 9 }}"><div class="agent-empty"><strong>暂无订单</strong><p>当前范围内没有符合条件的订单。</p></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="agent-pagination">
+        <span class="agent-pagination-info">共 {{ pagination.total }} 条记录 · 第 {{ pagination.current_page }} / {{ pagination.total_pages }} 页</span>
+        <div class="agent-pagination-links">
+            {% set current = pagination.current_page %}{% set pages = pagination.total_pages %}
+            <a class="agent-page-link{% if current <= 1 %} disabled{% endif %}" href="/agent/orders?{{ order_page_query }}&amp;page={{ current - 1 if current > 1 else 1 }}" aria-label="上一页">‹</a>
+            <span class="agent-page-link active" aria-current="page">{{ current }}</span>
+            <a class="agent-page-link{% if current >= pages %} disabled{% endif %}" href="/agent/orders?{{ order_page_query }}&amp;page={{ current + 1 if current < pages else pages }}" aria-label="下一页">›</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

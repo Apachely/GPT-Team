@@ -1,0 +1,111 @@
+/* Public redemption: original neutral canvas with the shared working surfaces. */
+.agent-public-page[data-page="channel_redeem"] .agent-public-shell { display: block; max-width: none; min-height: 100vh; padding: 0 32px; }
+.channel-page { width: min(1080px, 100%); min-width: 0; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.channel-page > *, .channel-grid > * { min-width: 0; }
+.channel-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 88px; }
+.channel-brand { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.channel-brand > div { min-width: 0; display: grid; gap: 2px; }
+.channel-brand strong { color: var(--agent-ink); font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.channel-brand > div > span { color: var(--agent-muted); font-size: 11px; }
+.channel-brand-mark { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid #c4dacd; border-radius: 10px; background: #fbfdf9; color: var(--agent-primary); box-shadow: inset 0 1px #fff, 0 2px 4px #203e3008; }
+.channel-brand-mark svg { width: 25px; height: 25px; stroke-width: 1.5; }
+.channel-header > .agent-btn { flex: none; background: transparent; }
+.channel-intro { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 12px 0 4px; }
+.channel-eyebrow { display: block; color: var(--agent-primary); font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+.channel-intro h1 { margin: 0; font-size: 32px; line-height: 1.25; font-weight: 680; letter-spacing: -.035em; }
+.channel-intro p { margin: 10px 0 0; color: var(--agent-muted); font-size: 14px; }
+.channel-intro-mark { display: grid; place-items: center; width: 58px; height: 58px; color: #9bb4a5; }
+.channel-intro-mark svg { width: 42px; height: 42px; stroke-width: 1; }
+.channel-page .agent-notices { margin: 0; }
+.channel-page .agent-notice-bar { min-height: 48px; border: 1px solid #c9ddd0; border-radius: 8px; border-left: 1px solid #c9ddd0; background: #e9f3eb; color: var(--agent-ink-soft); box-shadow: inset 0 1px #ffffff90; }
+.channel-page :is(.agent-notice-label, .agent-notice-label svg, .agent-notice-preview, .agent-notice-preview > svg, .agent-notices .agent-icon-button) { color: var(--agent-primary); }
+.channel-page .agent-notices .agent-icon-button:hover, .channel-page .agent-notices [data-notice-pause][aria-pressed="true"] { background: #d7e8dd; box-shadow: none; transform: none; }
+.channel-page .agent-notice-label { font-size: 12px; gap: 7px; }
+.channel-page .agent-notice-label svg { width: 16px; height: 16px; }
+.channel-page .agent-notice-preview { font-size: 12px; }
+.channel-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); border: 1px solid var(--agent-line); border-radius: 12px; background: var(--agent-surface); box-shadow: 0 3px 12px #294c3c08, inset 0 1px #fff; overflow: hidden; }
+.channel-redeem-card { padding: 32px 36px; }
+.channel-section-heading { display: flex; align-items: center; gap: 12px; }
+.channel-section-heading h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.channel-section-heading p { margin: 4px 0 0; font-size: 12px; color: var(--agent-muted); }
+.channel-section-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--agent-line); border-radius: 8px; background: var(--agent-surface-soft); color: var(--agent-primary); }
+.channel-section-icon svg { width: 18px; height: 18px; }
+.channel-redeem-card form { display: grid; gap: 18px; margin-top: 30px; }
+.channel-page .agent-field { gap: 10px; }
+.channel-page .agent-field label { font-size: 12px; }
+.channel-page .agent-input { min-height: 50px; padding: 13px 15px; border-radius: 6px; background: #fcfefa; border-color: #bacdc0; box-shadow: inset 0 1px 2px #2646370a; font-family: inherit; }
+.channel-page .agent-input::placeholder { color: #72867a; font-size: 13px; }
+.channel-page .channel-submit { display: flex; min-height: 46px; width: 100%; justify-content: center; gap: 12px; border-radius: 6px; font-size: 14px; font-weight: 600; box-shadow: 0 2px 4px #08756814; }
+.channel-submit svg { width: 17px; height: 17px; transition: transform 160ms ease; }
+.channel-submit:hover svg { transform: translateX(3px); }
+.channel-form-note { display: flex; align-items: flex-start; justify-content: center; gap: 7px; margin: 0; color: var(--agent-muted); font-size: 11px; line-height: 1.7; }
+.channel-form-note svg { width: 14px; height: 14px; margin-top: 2px; color: #6b8b79; }
+.channel-login-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 28px; }
+.channel-login-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 50%; color: var(--agent-primary); background: var(--agent-primary-soft); }
+.channel-login-state h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.channel-login-state p { margin: 8px 0 22px; font-size: 12px; color: var(--agent-muted); }
+.channel-login-state small { margin-top: 12px; color: var(--agent-muted); font-size: 11px; }
+.channel-contact { padding: 32px 28px; border-left: 1px solid var(--agent-line); background: linear-gradient(140deg, #fafcf8, #f2f7f1); }
+.channel-contact .channel-section-icon { border: 0; width: 24px; background: transparent; }
+.channel-contact-detail { margin: 28px 0 0; }
+.channel-contact-label { color: var(--agent-muted); font-size: 11px; }
+.channel-contact-value { display: block; margin: 6px 0 14px; font-size: 17px; line-height: 1.6; font-weight: 600; overflow-wrap: anywhere; }
+.channel-contact .agent-btn { background: #ffffff; border-color: #cad9cc; }
+.channel-support { margin: 22px 0 0; padding-top: 20px; border-top: 1px solid #dce5dc; color: var(--agent-muted); font-size: 12px; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
+.channel-purchase-link { margin-top: 18px; }
+.channel-page [data-cdk-redemptions] { box-shadow: none; border-radius: 12px; background: var(--agent-surface); }
+.channel-page .agent-card-head { align-items: center; padding: 24px 28px 16px; margin: 0; }
+.channel-page .agent-card-head h2 { font-size: 17px; }
+.channel-page .agent-card-head p { margin-top: 5px; font-size: 12px; }
+.channel-page [data-cdk-redemptions-status] { margin: 0; padding: 0 28px 16px; font-size: 11px; color: var(--agent-muted); }
+.channel-page .agent-table-wrap { max-width: 100%; overflow-x: auto; }
+.channel-page .agent-table { min-width: 560px; }
+.channel-page .agent-table th { padding: 12px 28px; background: #f0f5ef; color: #60716a; font-size: 11px; }
+.channel-page .agent-table td { padding: 18px 28px; font-size: 12px; }
+.channel-page .agent-pagination { padding: 16px 28px; gap: 14px; }
+.channel-page .agent-pagination-info { font-size: 11px; color: var(--agent-muted); }
+.channel-footer { display: flex; justify-content: space-between; gap: 16px; padding: 0 0 28px; color: #687f70; font-size: 11px; }
+@keyframes channel-reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.channel-intro, .channel-grid, #channelRedemptionRecords { animation: channel-reveal 220ms ease-out both; }
+.channel-grid { animation-delay: 40ms; }
+#channelRedemptionRecords { animation-delay: 80ms; scroll-margin-top: 20px; }
+@media (max-width: 760px) {
+  .agent-public-page[data-page="channel_redeem"] .agent-public-shell { padding: 0 20px; }
+  .channel-grid { grid-template-columns: minmax(0, 1fr); }
+  .channel-contact { border-left: 0; border-top: 1px solid var(--agent-line); }
+  .channel-redeem-card, .channel-contact { padding: 26px; }
+  .channel-intro h1 { font-size: 28px; }
+  .channel-page .agent-card-head { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+  .agent-public-page[data-page="channel_redeem"] .agent-public-shell { padding: 0 14px; }
+  .channel-page { gap: 18px; }
+  .channel-header { min-height: 78px; gap: 10px; }
+  .channel-brand { gap: 9px; }
+  .channel-brand strong { font-size: 14px; }
+  .channel-brand-mark { width: 34px; height: 34px; border-radius: 8px; }
+  .channel-brand-mark svg { width: 21px; height: 21px; }
+  .channel-header > .agent-btn { padding-inline: 8px; font-size: 11px; }
+  .channel-header > .agent-btn svg { display: none; }
+  .channel-intro { padding-top: 6px; }
+  .channel-intro h1 { font-size: 25px; }
+  .channel-intro p { font-size: 12px; }
+  .channel-intro-mark { width: 36px; }
+  .channel-intro-mark svg { width: 30px; height: 30px; }
+  .channel-eyebrow { font-size: 11px; margin-bottom: 6px; }
+  .channel-redeem-card, .channel-contact { padding: 22px 20px; }
+  .channel-section-heading { gap: 10px; }
+  .channel-section-heading h2 { font-size: 16px; }
+  .channel-section-heading p { font-size: 11px; }
+  .channel-redeem-card form { margin-top: 24px; gap: 16px; }
+  .channel-form-note { justify-content: flex-start; font-size: 10px; }
+  .channel-page .agent-card-head { padding: 20px 20px 14px; gap: 12px; }
+  .channel-page [data-cdk-redemptions-status] { padding: 0 20px 14px; }
+  .channel-page .agent-table :is(th, td) { padding-left: 20px; padding-right: 20px; }
+  .channel-page .agent-pagination { flex-wrap: wrap; padding: 14px 20px; }
+  .channel-footer { font-size: 10px; padding-bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .channel-intro, .channel-grid, #channelRedemptionRecords { animation: none; }
+  .channel-submit svg { transition: none; }
+}

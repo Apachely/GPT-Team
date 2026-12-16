@@ -1,0 +1,24 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'ledger' %}
+{% from "agent/_macros.html" import money, pager %}
+{% block title %}我的资金 - 会员中心{% endblock %}
+{% block content %}
+<header class="agent-page-head"><div><h1>我的资金</h1><p>积分充值、CDK 兑换和资金流水统一在这里管理。</p></div><div class="agent-page-actions"><a class="agent-btn agent-btn-primary" href="#balanceRedemption">积分充值</a>{% if purchase_url %}<a class="agent-btn agent-btn-secondary" href="{{ purchase_url }}" target="_blank" rel="noopener noreferrer">购买充值卡</a>{% endif %}</div></header>
+<div class="workspace-summary">
+  <span>可用积分 <strong>{{ money(agent_summary.balance_minor|default(0, true)) }}</strong></span>
+  <span>累计入账积分 <strong>{{ money(ledger_summary.credit_minor|default(0, true)) }}</strong></span>
+  <span>累计支出积分 <strong>{{ money(ledger_summary.debit_minor|default(0, true)) }}</strong></span>
+</div>
+<section id="balanceRedemption">{% include "agent/_cdk_redeem.html" %}</section>
+{% include "agent/_cdk_redemptions.html" %}
+<section aria-label="资金流水">
+  <div class="agent-table-wrap"><table class="agent-table">
+    <thead><tr><th>时间</th><th>类型</th><th>说明</th><th>关联单号</th><th>变动积分</th><th>积分余额</th></tr></thead>
+    <tbody>{% for item in ledger|default([], true) %}
+    <tr><td>{{ item.created_at }}</td><td>{{ item.type_label }}</td><td>{{ item.description }}</td><td>{{ item.reference_no }}</td>
+    <td class="{{ 'agent-amount-positive' if item.amount_minor > 0 else 'agent-amount-negative' }}">{{ '+' if item.amount_minor > 0 else '' }}{{ money(item.amount_minor) }}</td><td>{{ money(item.balance_minor) }}</td></tr>
+    {% else %}<tr><td colspan="6"><div class="agent-empty"><strong>暂无资金流水</strong></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pagination is defined %}{{ pager(pagination, '/agent/ledger') }}{% endif %}
+</section>
+{% endblock %}

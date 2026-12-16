@@ -1,0 +1,76 @@
+/* Classic public auth pages are isolated from the signed-in workbench. */
+html:has(.agent-public-page) { background: #05030b; }
+.agent-public-page { color-scheme: dark; }
+.agent-public-page *, .agent-public-page *::before, .agent-public-page *::after { letter-spacing: 0; }
+.agent-public-page .agent-public-shell { width: 100%; max-width: none; padding: 0; background: #05030b; }
+.agt-auth { position: relative; width: 100%; min-height: 100vh; background: #05030b; }
+.agt-light-tunnel { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.agt-light-tunnel canvas { display: block; width: 100%; height: 100%; }
+.agt-auth-card { position: relative; display: grid; min-height: 100vh; place-items: center; padding: 40px 24px; }
+.agt-login-box { width: min(440px, 100%); min-width: 0; padding: 30px 32px; border: 1px solid #49305f; border-radius: 8px; background: rgba(10, 8, 18, .96); color: #f8fafc; box-shadow: 0 18px 48px #0007; }
+.agt-login-brand { display: flex; align-items: center; gap: 10px; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid #332a43; }
+.agt-login-brand img { width: 36px; height: 36px; padding: 5px; object-fit: contain; background: #fff; border-radius: 6px; }
+.agt-login-brand strong, .agt-login-brand span { display: block; }
+.agt-login-brand strong { color: #f8fafc; font-size: 15px; }
+.agt-login-brand span { color: #b8b0c4; font-size: 11px; }
+.agt-login-box h1 { margin: 0 0 24px; color: #fff; font-size: 26px; text-align: center; line-height: 1.3; }
+.agt-login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; margin-bottom: 22px; border: 1px solid #332a43; border-radius: 8px; background: #12101d; }
+.agt-login-tab { min-height: 40px; padding: 8px 6px; border: 0; border-radius: 5px; color: #b8b0c2; background: transparent; cursor: pointer; font-size: 13px !important; }
+.agt-login-tab:hover { color: #fff; background: #1d1728; }
+.agt-login-tab.is-active { color: #fff; background: #7c3aed; }
+.agt-field { margin-bottom: 17px; }
+.agt-field label { display: block; margin-bottom: 7px; color: #e5e7eb; font-size: 13px; }
+.agt-field .agt-input { width: 100%; min-width: 0; height: 46px; padding: 11px 13px; border: 1px solid #3d334c; border-radius: 6px; color: #f8fafc; background: #12101d; outline: none; }
+.agt-field .agt-input:focus { border-color: #a855f7; box-shadow: 0 0 0 3px #a855f72b; }
+.agt-input-wrap { position: relative; }
+.agt-input-wrap .agt-input { padding-right: 115px; }
+.agt-input-wrap:has(.agt-password-toggle) .agt-input { padding-right: 52px; }
+.agt-input-btn { position: absolute; top: 6px; right: 6px; min-height: 34px; padding: 5px 9px; border: 1px solid #49365f; border-radius: 5px; color: #d8b4fe; background: #1d1728; cursor: pointer; font-size: 12px !important; }
+.agt-input-btn:hover { color: #f3e8ff; background: #2b203a; }
+.agt-password-toggle { width: 34px; height: 34px; display: grid; place-items: center; padding: 6px; }
+.agt-password-toggle svg { display: block; width: 18px; height: 18px; }
+.agt-field-hint { display: block; margin-top: 6px; color: #b8b0c4; font-size: 12px; }
+.agt-submit { width: 100%; min-height: 46px; border: 0; border-radius: 6px; color: #fff; background: #7c3aed; cursor: pointer; font-weight: 600 !important; }
+.agt-submit:hover { background: #6d28d9; }
+.agt-submit:disabled, .agt-input-btn:disabled { opacity: .6; cursor: not-allowed; }
+.agt-error { display: none; align-items: flex-start; gap: 8px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid #9b344a; border-radius: 6px; color: #fecdd3; background: #3b1722; font-size: 13px; overflow-wrap: anywhere; }
+.agt-error svg { flex: none; margin-top: 2px; }
+.agt-error.show { display: flex; }
+.agt-error.is-success { color: #bbf7d0; background: #153427; border-color: #347553; }
+.agt-login-switch { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 0; color: #b8b0c4; font-size: 13px; }
+.agent-public-page .agt-login-switch a { color: #4ade80; }
+.agt-login-switch a:hover { text-decoration: underline; }
+.agt-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; border: 2px solid #ffffff55; border-top-color: currentColor; border-radius: 50%; animation: auth-spin .7s linear infinite; }
+.agt-turnstile { display: flex; justify-content: center; margin: 10px 0 16px; min-height: 65px; }
+.agent-public-page .agent-recovery-brand > a:last-child { color: #c4b5d4; white-space: nowrap; }
+.agent-public-page .agent-recovery-copy p { white-space: normal; overflow-wrap: anywhere; }
+.agent-public-page .agent-recovery-copy h1 { font-size: 28px; }
+.agent-public-page .agent-onboarding { grid-template-columns: minmax(320px, 44%) minmax(0, 56%); }
+.agent-public-page .agent-onboarding-panel { padding: 40px; color-scheme: light; }
+.agent-public-page .agent-onboarding-heading h1 { font-size: 40px; line-height: 1.3; }
+.agent-public-page .agent-onboarding-panel-head { align-items: center; }
+.agent-public-page .agent-onboarding-panel-head h2 { font-size: 24px; }
+.agent-public-page .agent-onboarding-panel-head > a { white-space: nowrap; }
+.agent-public-page .agent-onboarding-panel .agent-btn-primary { background: #7c3aed; }
+.agent-public-page .agent-onboarding-panel .agent-btn-primary:hover { background: #6d28d9; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (max-width: 900px) {
+    .agent-public-page .agent-onboarding { grid-template-columns: 1fr; }
+    .agent-public-page .agent-onboarding-visual { min-height: 200px; }
+    .agent-public-page .agent-onboarding-heading h1 { font-size: 32px; }
+    .agent-public-page .agent-onboarding-panel { padding: 28px 24px 36px; }
+}
+@media (max-width: 480px) {
+    .agt-auth-card { padding: 24px 16px; }
+    .agt-login-box { padding: 26px 20px; }
+    .agt-login-tab { font-size: 12px !important; }
+    .agent-public-page .agent-recovery-scene { padding: 24px 16px; }
+    .agent-public-page .agent-recovery-brand { gap: 10px; }
+    .agent-public-page .agent-recovery-brand small { font-size: 10px; }
+    .agent-public-page .agent-recovery-copy h1 { font-size: 26px; }
+    .agent-public-page .agent-onboarding-panel { padding: 26px 20px; }
+    .agent-public-page .agent-onboarding-panel-head h2 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .agent-public-page *, .agent-public-page *::before, .agent-public-page *::after { animation: none !important; transition: none !important; }
+}

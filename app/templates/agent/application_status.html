@@ -1,0 +1,22 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_public_page = true %}
+{% set agent_active_page = 'application_status' %}
+{% block title %}申请状态 - {{ site_name|default('运营平台', true) }}{% endblock %}
+{% block public_content %}
+{% set application = application|default({}, true) %}
+{% set state = application.status|default('missing', true) %}
+<div class="agent-auth-frame agent-auth-frame-compact" data-application-status data-status="{{ state }}">
+    <header class="agent-auth-frame-head"><a class="agent-auth-inline-brand" href="/agent/login"><img src="{{ site_logo|default('/static/brand/black-cat-logo.png', true) }}" alt=""><span><strong>{{ site_name|default('运营平台', true) }}</strong><small>会员合作中心</small></span></a><span class="agent-auth-secure">申请进度</span></header>
+    <div class="agent-status-content">
+        <div class="agent-status-symbol agent-status-symbol-{{ state }}">{% if state == 'approved' %}✓{% elif state == 'rejected' %}!{% elif state == 'pending' %}<span></span>{% else %}?{% endif %}</div>
+        {% if state == 'approved' %}<h1>会员账号已开通</h1><p>审核已通过。</p>
+        {% elif state == 'rejected' %}<h1>本次申请未通过</h1><p>审核结果已经记录。如需重新申请，请根据说明修改资料后联系管理员。</p>
+        {% elif state == 'pending' %}<h1>申请正在审核</h1><p>申请正在处理中。</p>
+        {% else %}<h1>没有找到当前申请</h1><p>请使用提交申请时的同一浏览器查看，或重新进入会员申请页面。</p>{% endif %}
+
+        {% if application %}<dl class="agent-status-summary"><div><dt>申请编号</dt><dd>APP-{{ '%06d'|format(application.id|int) }}</dd></div><div><dt>联系邮箱</dt><dd>{{ application.email|default('-', true) }}</dd></div><div><dt>提交时间</dt><dd>{{ application.created_at|default('-', true) }}</dd></div><div><dt>当前状态</dt><dd>{{ '已通过' if state == 'approved' else '已拒绝' if state == 'rejected' else '审核中' }}</dd></div></dl>{% endif %}
+        {% if state == 'rejected' and application.review_reason %}<div class="agent-status-reason"><strong>审核说明</strong><p>{{ application.review_reason }}</p></div>{% endif %}
+        <div class="agent-status-actions">{% if state == 'approved' %}<a class="agent-btn agent-btn-primary agent-btn-large" href="/agent/login">登录会员中心</a>{% elif state == 'missing' %}<a class="agent-btn agent-btn-primary" href="/agent/register">重新申请</a>{% else %}<button type="button" class="agent-btn agent-btn-secondary" data-agent-refresh data-url="/agent/application-status">立即检查</button><a class="agent-btn agent-btn-secondary" href="/agent/login">返回登录</a>{% endif %}</div>
+    </div>
+</div>
+{% endblock %}

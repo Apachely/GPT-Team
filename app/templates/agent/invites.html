@@ -1,0 +1,40 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'invites' %}
+{% from "agent/_macros.html" import money, status_badge, pager %}
+{% block title %}邀请用户 - {{ site_name }}{% endblock %}
+{% block content %}
+<header class="agent-page-head"><h1>邀请用户</h1></header>
+<div class="agent-invite-header">
+    <dl class="agent-kv-list">
+        <div><dt>已绑定用户</dt><dd>{{ invite_summary.direct_count|default(0, true) }} 人</dd></div>
+        <div><dt>{{ '累计分润' if invite_summary.distribution_enabled|default(false, true) else '累计邀请返现' }}</dt><dd>{{ money(invite_summary.commission_total_minor|default(0, true), '累计邀请返现') }}</dd></div>
+        {% if not invite_summary.distribution_enabled %}<div><dt>当前邀请返现比例</dt><dd>{{ invite_summary.referral_reward_percent }}%</dd></div>{% endif %}
+    </dl>
+    {% if can_create %}<form class="agent-form" method="post" action="/agent/invites" data-agent-form>
+        <div class="agent-form-actions"><button class="agent-btn agent-btn-primary" type="submit"><i data-lucide="plus" aria-hidden="true"></i>创建邀请码</button></div>
+    </form>{% else %}<p class="agent-muted" role="status">{{ create_invite_reason }}</p>{% endif %}
+</div>
+{% if not invite_summary.distribution_enabled %}
+<div class="agent-notice" role="note">
+    {% if invite_summary.referral_reward_bps > 0 %}
+    <p>您直接邀请的用户消费后，按消费金额的 <strong>{{ invite_summary.referral_reward_percent }}%</strong> 返现至您的账户余额；单笔消费 100 元，返现 {{ money(invite_summary.referral_reward_bps) }}。退款时扣回对应返现，充值不计入消费返现。</p>
+    <p>仅计算直接邀请用户的有效消费。分销收益与邀请返佣不叠加，收益仅限平台内消费。</p>
+    {% else %}<p>平台当前暂停邀请返现；邀请注册与用户绑定仍可正常使用，已入账返现不受影响。</p>{% endif %}
+</div>
+{% endif %}
+<section class="agent-card agent-card-flush">
+    <div class="agent-card-head"><div><h2>邀请链接</h2><p>长期有效，停用后停止接受新申请。</p></div></div>
+    <div class="agent-table-wrap agent-mobile-cards"><table class="agent-table"><thead><tr><th>邀请码</th><th>状态</th><th>已使用</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+    {% for item in invite_codes|default([], true) %}
+        <tr data-invite-id="{{ item.id }}">
+            <td data-label="邀请码">{% if item.code %}<div class="agent-invite-full"><code>{{ item.code }}</code><button type="button" class="agent-btn agent-btn-secondary agent-btn-sm" data-copy-value="{{ item.code }}" data-copy-success="邀请码已复制">复制</button><button type="button" class="agent-btn agent-btn-secondary agent-btn-sm" data-copy-value="{{ request.base_url }}agent/register?invite_code={{ item.code|urlencode }}" data-copy-success="注册链接已复制">复制注册链接</button></div>{% else %}<code>{{ item.code_prefix|default('旧邀请码', true) }}…</code><small>旧版本仅保留校验摘要，原邀请码无法恢复</small>{% endif %}</td>
+            <td data-label="状态">{{ status_badge(item.status, item.status_label|default('正常', true)) }}</td>
+            <td data-label="已使用">{{ item.consumed_uses|default(0, true) }} 人{% if item.reserved_uses|default(0, true) %}<small>另有 {{ item.reserved_uses }} 人审核中</small>{% endif %}</td>
+            <td data-label="创建时间">{{ item.created_at|default('-', true) }}</td>
+            <td data-label="操作"><div class="agent-button-row">{% if item.can_replace %}<button type="button" class="agent-btn agent-btn-primary agent-btn-sm" data-agent-confirm data-url="/agent/invites/{{ item.id }}/replace" data-method="post" data-message="确定替换这条旧版邀请码吗？旧码会停用，并生成一条可随时复制的新邀请码。">一键替换</button>{% endif %}{% if item.can_disable %}<button type="button" class="agent-btn agent-btn-danger agent-btn-sm" data-agent-confirm data-url="/agent/invites/{{ item.id }}/disable" data-method="post" data-message="确定停用该邀请码吗？停用后不可用于新用户注册。">停用</button>{% elif not item.can_replace %}—{% endif %}</div></td>
+        </tr>
+    {% else %}<tr><td colspan="5"><div class="agent-empty"><strong>暂无邀请链接</strong><p>{{ '点击上方按钮即可创建。' if can_create else create_invite_reason }}</p></div></td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if pagination is defined %}{{ pager(pagination, '/agent/invites') }}{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set active_page = 'agents' %}
+{% from "admin/agents/_module.html" import navigation %}
+{% block title %}订单详情 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+  {{ navigation('orders') }}
+  <div class="agent-admin-header">
+    <div><a class="text-muted small" href="/admin/agent-orders">← 返回订单</a><h1>{{ order.order_no }}</h1><p>{{ order.agent_name }} · <code>{{ order.agent_no|default('待生成', true) }}</code> · {{ order.created_at|default('-', true) }}</p></div>
+    <div>{% if order.can_manual_fulfill %}<button type="button" class="btn btn-primary" data-admin-confirm data-url="/admin/agent-orders/{{ order.id }}/manual-fulfill" data-message="确认发货此预约订单？系统按商品规则生成卡密；下单锁位商品库存不足时不会部分发货。">人工发货</button>{% endif %}{% if order.can_cancel %}<button type="button" class="btn btn-danger" data-admin-confirm data-url="/admin/agent-orders/{{ order.id }}/cancel" data-message="确认取消预约并退回会员余额？">取消预约并退款</button>{% elif order.can_refund_entire_order %}<button type="button" class="btn btn-danger" data-admin-confirm data-url="/admin/agent-orders/{{ order.id }}/refund" data-message="确认整单退款 {{ order.order_no }} 吗？全部未兑换卡密都会作废并释放席位。">整单退款</button>{% endif %}</div>
+  </div>
+  {% if order.fulfillment_note %}<p class="alert alert-info">{{ order.fulfillment_note }}</p>{% endif %}
+  <section class="content-section workbench-panel">
+    <dl class="agent-admin-definition"><div><dt>交付状态</dt><dd><span class="status-badge status-{{ order.delivery_status }}">{{ order.status_label }}</span></dd></div><div><dt>支付状态</dt><dd>{{ order.payment_status_label }}</dd></div><div><dt>订单金额</dt><dd>¥{{ order.total_amount_yuan }}</dd></div><div><dt>已退款</dt><dd>¥{{ order.refunded_amount_yuan }}</dd></div><div><dt>返佣毛额</dt><dd>¥{{ order.commission_gross_amount_yuan|default('0.00', true) }}</dd></div><div><dt>已冲回返佣</dt><dd>¥{{ order.commission_reversed_amount_yuan|default('0.00', true) }}</dd></div><div><dt>返佣净额</dt><dd>¥{{ order.commission_net_amount_yuan|default('0.00', true) }}</dd></div><div><dt>退款时间</dt><dd>{{ order.refunded_at|default('-', true) }}</dd></div></dl>
+  </section>
+  <section class="content-section workbench-panel">
+    <div class="agent-admin-section-heading"><div><h2>商品与交付内容<span class="sr-only">卡密计时与释放</span></h2><p>{% if order.can_cancel %}预约已支付，发货后在此展示卡密。{% else %}以下为已交付卡密及其计时状态；缓冲期结束后按预计释放时间自动释放。{% endif %}</p></div></div>
+    <div class="table-container"><table class="data-table"><thead><tr><th>商品 / 卡密</th><th>交付状态</th><th>计时状态</th><th>缓冲 / 有效期</th><th>开始计时</th><th>预计释放</th><th>金额（元）</th><th>退款</th></tr></thead><tbody>
+    {% for item in order['items']|default([], true) %}
+      {% for allocation in item.allocations|default([], true) %}<tr><td><strong>{{ item.product_name }}</strong><small class="text-muted" style="display:block;"><code>{{ allocation.code|default('无卡密', true) }}</code> · 记录 #{{ allocation.redemption_code_id }}</small></td><td><span class="status-badge status-{{ allocation.status }}">{{ allocation.status_label }}</span></td><td><strong>{{ allocation.timer_label }}</strong></td><td>{{ allocation.buffer_minutes }} 分钟 / {% if allocation.valid_hours %}{{ allocation.valid_hours }} 小时{% else %}按兑换规则{% endif %}</td><td>{{ allocation.timer_start_at }}</td><td>{{ allocation.release_at }}</td><td>¥{{ item.unit_price_yuan }}</td><td>{% if allocation.refundable %}<button type="button" class="btn btn-sm btn-danger" data-admin-confirm data-url="/admin/agent-orders/{{ order.id }}/allocations/{{ allocation.id }}/refund" data-message="{% if allocation.refund_requires_destroy %}确认退还使用中的卡密 {{ allocation.code }} 吗？系统会先撤回邀请或踢出成员、销毁卡密并关闭记录，全部成功后退款 ¥{{ item.unit_price_yuan }}。{% else %}确认只退卡密 {{ allocation.code }} 吗？将退款 ¥{{ item.unit_price_yuan }}，该卡密会作废并释放绑定席位。{% endif %}">退此卡</button>{% else %}<span class="text-muted">不可退</span>{% endif %}</td></tr>
+      {% else %}<tr><td><strong>{{ item.product_name }}</strong></td><td colspan="6">数量 {{ item.quantity }} · {{ order.status_label }}</td><td>¥{{ item.line_total_yuan }}</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="8">暂无明细。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% if order.manual_deliveries|default([], true) %}
+  <section class="content-section workbench-panel">
+    <div class="agent-admin-section-heading"><div><h2>手动商品交付</h2><p>库存已按订单预留；核对内容后点击上方“人工发货”，发货后会员可在订单详情查看。</p></div></div>
+    <div class="table-container"><table class="data-table"><thead><tr><th>库存 ID</th><th>状态</th><th>内容类型</th><th>交付内容</th><th>发货时间</th></tr></thead><tbody>
+      {% for item in order.manual_deliveries %}<tr><td>{{ item.inventory_id|default(item.id, true) }}</td><td><span class="status-badge status-{{ item.status }}">{{ '已交付' if item.status == 'delivered' else '已预留' }}</span></td><td>{{ item.payload_kind|default('manual', true) }}</td><td><code>{{ item.payload|default('发货后显示', true) }}</code>{% if item.note %}<small class="text-muted" style="display:block;">{{ item.note }}</small>{% endif %}</td><td>{{ item.delivered_at|default('—', true) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

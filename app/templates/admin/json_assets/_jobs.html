@@ -1,0 +1,31 @@
+<div class="json-table-wrap" data-json-revision="{{ json_table_revision }}" data-json-status-counts="{{ json_job_status_counts|tojson|forceescape }}" data-json-list-total="{{ json_list_total }}">
+  <table class="json-table json-job-table">
+    <thead><tr><th class="workspace-select-cell"><input type="checkbox" data-workspace-select-all aria-label="选择本页可删除任务"></th><th>邮箱 / 任务编号</th><th>当前动作</th><th>{{ '运行结果' if json_section == 'history' else '任务状态' }}</th><th>执行次数</th><th>错误信息</th><th>{{ '结束时间' if json_section == 'history' else '更新时间' }}</th><th>操作</th></tr></thead>
+    <tbody>
+      {% for item in json_jobs %}
+      <tr data-json-job-row="{{ item.id }}">
+        <td class="workspace-select-cell"><input type="checkbox" data-workspace-select value="{{ item.id }}" aria-label="选择 {{ item.email }}" {% if item.delete_block_reason %}disabled title="{{ item.delete_block_reason }}"{% endif %}></td>
+        <td><button type="button" class="json-row-link" data-json-select-job="{{ item.id }}" title="查看任务 {{ item.public_job_id }}" aria-controls="jsonTaskDrawer" aria-haspopup="dialog">{{ item.email }}</button><small class="json-table-sub json-code">{{ item.public_job_id }}</small><small class="json-table-sub">{{ item.batch_id }}</small></td>
+        <td><span class="json-job-action">{{ item.action or item.stage_label }}</span></td>
+        <td><span class="json-badge {{ item.status }}">{{ item.status_label }}</span></td>
+        <td class="json-number">{{ item.attempt_count }}</td>
+        <td>{% if item.error %}<details class="json-error-details"><summary class="json-danger">{{ item.error_code or '任务执行异常' }}</summary><p>{{ item.error }}</p></details>{% else %}<span class="json-table-muted">-</span>{% endif %}</td>
+        <td class="json-date">{{ (item.finished_at or item.updated_at)|format_datetime if json_section == 'history' else item.updated_at|format_datetime }}</td>
+        <td><div class="json-actions">
+          <button type="button" class="btn btn-secondary json-icon-button" data-json-select-job="{{ item.id }}" title="查看日志" aria-label="查看 {{ item.email }} 的日志" aria-controls="jsonTaskDrawer" aria-haspopup="dialog"><i data-lucide="terminal" aria-hidden="true"></i></button>
+          {% if json_section == 'jobs' %}
+          {% if item.status in ['queued','paused'] %}<form class="json-inline-form" method="post" action="/admin/json-assets/jobs/{{ item.id }}/start" data-admin-form data-json-job-action><button class="btn btn-secondary json-icon-button" type="submit" title="{{ '恢复任务' if item.status == 'paused' else '启动任务' }}" aria-label="启动任务"><i data-lucide="play" aria-hidden="true"></i></button></form>{% endif %}
+          {% if item.status in ['queued','processing','manual_required','retryable_failed'] %}<form class="json-inline-form" method="post" action="/admin/json-assets/jobs/{{ item.id }}/pause" data-admin-form data-json-job-action><button class="btn btn-secondary json-icon-button" type="submit" title="暂停任务" aria-label="暂停任务"><i data-lucide="pause" aria-hidden="true"></i></button></form>{% endif %}
+          {% if item.status in ['manual_required','retryable_failed'] %}<form class="json-inline-form" method="post" action="/admin/json-assets/jobs/{{ item.id }}/retry" data-admin-form data-json-job-action><button class="btn btn-secondary json-icon-button" type="submit" title="重新入队" aria-label="重新入队"><i data-lucide="rotate-ccw" aria-hidden="true"></i></button></form>{% endif %}
+          {% endif %}
+          {% if item.result_asset_uuid %}<a class="btn btn-secondary json-icon-button" href="/admin/json-assets?section=assets&amp;q={{ item.result_asset_uuid|urlencode }}" title="查看入库账号" aria-label="查看入库账号"><i data-lucide="archive" aria-hidden="true"></i></a>{% endif %}
+          <button type="button" class="btn btn-secondary json-icon-button" data-admin-confirm data-url="/admin/json-assets/jobs/{{ item.id }}/delete" data-message="确定删除此任务及过程日志吗？未执行注册的邮箱将返回待使用状态，已执行过的邮箱保留待核对状态。" title="{{ item.delete_block_reason or '删除任务' }}" aria-label="删除任务" {% if item.delete_block_reason %}disabled{% endif %}><i data-lucide="trash-2" aria-hidden="true"></i></button>
+        </div></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8"><div class="json-empty"><i data-lucide="{{ 'history' if json_section == 'history' else 'list-todo' }}" aria-hidden="true"></i><strong>{{ '没有符合条件的任务' if json_query or json_status else ('暂无已结束的任务' if json_section == 'history' else '暂无注册任务') }}</strong>{% if json_section == 'jobs' and not json_query and not json_status %}<button type="button" class="btn btn-secondary" data-admin-open-form="#jsonCreateJobs"><i data-lucide="plus" aria-hidden="true"></i>新建任务</button>{% endif %}</div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "admin/json_assets/_pagination.html" %}

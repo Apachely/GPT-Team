@@ -1,0 +1,60 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'level' %}
+{% from "agent/_macros.html" import money %}
+{% block title %}会员成长计划 - 客户工作台{% endblock %}
+{% block content %}
+{% set progress = level_progress|default({}) %}
+<header class="agent-page-head"><h1>会员成长计划</h1><a class="agent-btn agent-btn-secondary" href="/agent/products">进入商品目录<i data-lucide="arrow-right" aria-hidden="true"></i></a></header>
+<div class="agent-level-overview" aria-label="当前等级权益">
+    <article class="agent-membership-card">
+        <div class="agent-membership-caption"><span><i data-lucide="badge-check" aria-hidden="true"></i>我的会员权益</span><span>权益生效中</span></div>
+        <div class="agent-level-identity">
+            <div><span class="agent-member-label">当前成长阶段</span><h2>L{{ progress.current_rank|default(0, true) }} 会员权益</h2><p>消费积累成长，享受会员折扣。</p></div>
+        </div>
+        <div class="agent-level-metrics">
+            <div><span>当前会员折扣</span><strong>{{ progress.current_price_percent|default('100', true) }}<small>%</small></strong></div>
+            <div><span>当前可享优惠</span><strong>{{ progress.current_saving_percent|default('0', true) }}<small>%</small></strong></div>
+            <div><span>已解锁权益</span><strong>{{ progress.unlocked_count|default(0, true) }}<small>/{{ progress.level_count|default(0, true) }}</small></strong></div>
+        </div>
+        <a class="agent-membership-link" href="/agent/products"><span>按当前会员权益采购</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
+    </article>
+    <section class="agent-upgrade-card" aria-label="成长进度">
+    {% if progress.manual or progress.highest %}
+        <div class="agent-benefit-state"><span class="agent-benefit-seal"><i data-lucide="{{ 'shield-check' if progress.manual else 'badge-check' }}" aria-hidden="true"></i></span><div><span class="agent-member-label">{{ '管理员指定权益' if progress.manual else '权益状态' }}</span><h2>{{ '指定会员权益已解锁' if progress.manual else '当前会员权益已解锁' }}</h2></div><span class="agent-badge agent-badge-success">{{ '指定' if progress.manual else '已解锁' }}</span></div>
+        <div class="agent-growth-totals"><div><span>当前成长值</span><strong>{{ '%.2f'|format(progress.growth_value_minor|default(0, true) / 100) }}<small>成长值</small></strong></div></div>
+        <ul class="agent-benefit-checks">
+            <li><i data-lucide="check" aria-hidden="true"></i><span>当前会员折扣 <strong>{{ progress.current_price_percent|default('100', true) }}%</strong></span></li>
+            <li><i data-lucide="check" aria-hidden="true"></i><span>当前开放 {{ progress.level_count|default(0) }} 项权益，已解锁 {{ progress.unlocked_count|default(0) }} 项</span></li>
+        </ul>
+        <p class="agent-field-help">{% if progress.manual %}管理员指定权益{% else %}已达到当前开放的最高等级{% endif %}</p>
+    {% else %}
+        <div class="agent-card-head"><div><span class="agent-member-label">下一会员权益</span><h2>达标后享有 {{ progress.next_level_name }}</h2></div><span class="agent-badge agent-badge-info" role="progressbar" aria-label="会员权益进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ progress.overall_percent }}">{{ progress.overall_percent }}%</span></div>
+        <div class="agent-level-goals">
+            <div class="agent-level-goal"><div><span>成长进度</span><strong>还差 {{ '%.2f'|format(progress.growth_remaining_minor|default(0, true) / 100) }} 成长值</strong></div><div class="agent-level-goal-track"><span style="width:{{ progress.consumption_percent }}%"></span></div><small><span>当前 {{ '%.2f'|format(progress.growth_value_minor|default(0, true) / 100) }} 成长值</span><span>目标 {{ '%.2f'|format(progress.growth_target_minor|default(0, true) / 100) }} 成长值</span></small></div>
+        </div>
+        <div class="agent-next-perks"><span>下一阶段会员折扣<strong>{{ progress.next_price_percent }}%</strong></span><span>最高优惠<strong>{{ progress.next_saving_percent }}%</strong></span></div>
+        <p class="agent-field-help">达到成长条件后，符合条件的商品会自动按新的会员折扣结算。</p>
+    {% endif %}
+    </section>
+</div>
+<section class="agent-level-section" aria-labelledby="levelComparisonTitle">
+    <div class="agent-card-head"><h2 id="levelComparisonTitle"><i data-lucide="layers" aria-hidden="true"></i>等级权益对照</h2><span class="agent-field-help">共 {{ progress.level_count|default(0, true) }} 项权益</span></div>
+    <div class="agent-tier-grid{% if progress.level_count|default(0) == 1 %} agent-tier-single{% endif %}">
+    {% for level in progress.levels|default([], true) %}
+        <article class="agent-tier" data-current="{{ 'true' if level.is_current else 'false' }}">
+            <div class="agent-tier-heading"><span class="agent-tier-rank">L{{ level.rank }}</span><h3>{{ level.name }}</h3><span class="agent-badge{% if level.is_current %} agent-badge-success{% elif level.is_unlocked %} agent-badge-info{% endif %}">{% if level.is_current %}当前权益{% elif level.is_unlocked %}已解锁{% else %}待解锁{% endif %}</span></div>
+            <div class="agent-tier-price"><span>标准售价折扣</span><strong>{{ level.price_percent }}<small>%</small></strong><span class="agent-tier-saving">{% if level.saving_percent|string == '0' %}基础会员权益{% else %}最高优惠 {{ level.saving_percent }}%{% endif %}</span></div>
+            <div class="agent-tier-requirement"><i data-lucide="{{ 'circle-check' if level.is_unlocked else 'lock-keyhole' }}" aria-hidden="true"></i><div><span>成长条件</span><p>{{ level.requirement }}</p></div></div>
+        </article>
+    {% else %}<div class="agent-history-empty"><i data-lucide="layers" aria-hidden="true"></i><div><strong>暂无会员成长权益</strong><p>会员成长计划尚未配置权益。</p></div></div>{% endfor %}
+    </div>
+</section>
+<section class="agent-level-section" aria-labelledby="levelHistoryTitle">
+    <div class="agent-card-head"><h2 id="levelHistoryTitle"><i data-lucide="milestone" aria-hidden="true"></i>成长记录</h2></div>
+    <div class="agent-level-history-list">
+    {% for item in level_history|default([], true) %}
+        <article class="agent-level-history-item"><span class="agent-history-mark"><i data-lucide="trending-up" aria-hidden="true"></i></span><div><strong>{{ item.previous_name }} → {{ item.new_name }}</strong><p>{{ item.source_label }}</p></div><time>{{ item.created_at }}</time><span class="agent-level-history-status">权益已解锁</span></article>
+    {% else %}<div class="agent-history-empty"><span class="agent-history-mark"><i data-lucide="flag" aria-hidden="true"></i></span><div><strong>成长计划已经开始</strong><p>首次解锁权益后会在这里留下记录。</p></div><span class="agent-badge">起点</span></div>{% endfor %}
+    </div>
+</section>
+{% endblock %}

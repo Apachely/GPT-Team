@@ -1,0 +1,45 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'pricing' %}
+{% from "agent/_macros.html" import money, pager %}
+{% block title %}客户定价 - 客户工作台{% endblock %}
+{% block content %}
+{% set markup_locked = markup_disabled|default(false) %}
+<div class="agent-page-head agent-pricing-head">
+    <div><span class="agent-page-eyebrow">客户价格规则</span><h1>客户商品售价（下级定价）</h1><p>{% if markup_locked %}平台加价功能暂时关闭，客户按平台默认规则结算。{% else %}只为已上架商品设置销售规则，平台价与提货价始终由管理员维护。{% endif %}</p></div>
+    <div class="agent-pricing-head-meta"><span class="agent-badge agent-badge-info">{{ pricing|length }} 件上架商品</span><span class="agent-muted">{{ direct_count|default(0, true) }} 名直属客户</span></div>
+</div>
+<div class="agent-notice{% if markup_locked %} agent-notice-warning{% endif %}"{% if markup_locked %} role="status"{% endif %}><p>{% if markup_locked %}<strong>平台已禁止会员加价；您的采购价仍按会员等级优惠计算。</strong>历史定价规则已保留，当前不参与下级定价。{% endif %}</p></div>
+
+<section class="agent-pricing-grid" aria-label="已上架商品定价">
+{% for item in pricing|default([], true) %}
+    <article class="agent-pricing-card" data-product-id="{{ item.product_id }}">
+        <div class="agent-pricing-card-top"><span class="agent-pricing-icon"><i data-lucide="package" aria-hidden="true"></i></span><span class="agent-badge agent-badge-success">已上架</span></div>
+        <div class="agent-pricing-card-title"><h2>{{ item.product_name|default('商品', true) }}</h2><span>商品 #{{ item.product_id }}</span></div>
+        <dl class="agent-pricing-values">
+            <div><dt>平台价</dt><dd>{{ money(item.standard_price_minor|default(0, true), '平台价') }}</dd></div>
+            <div><dt>提货价</dt><dd>{% if item.pickup_price_minor is defined and item.pickup_price_minor is not none %}{{ money(item.pickup_price_minor, '提货价') }}{% else %}不适用{% endif %}</dd></div>
+            <div><dt>当前结算价</dt><dd>{{ money(item.agent_price_minor|default(0, true), '当前结算价') }}</dd></div>
+            <div><dt>客户规则</dt><dd>{% if markup_locked %}平台默认{% elif item.has_product_override %}{% if item.outbound_mode == 'percent' %}加价 {{ item.outbound_percent }}%{% else %}加价 {{ item.outbound_markup_yuan|default('0.00', true) }} 积分{% endif %}{% else %}未设置{% endif %}</dd></div>
+        </dl>
+        <div class="agent-pricing-card-foot"><div><span>客户成交规则</span><strong>{% if markup_locked %}买家平台会员价{% elif item.has_product_override %}{{ item.outbound_rule }}{% else %}按客户会员价{% endif %}</strong></div>{% if markup_locked %}<button type="button" class="agent-btn agent-btn-secondary agent-btn-sm" title="平台已禁止会员加价" disabled>平台默认</button>{% else %}<button type="button" class="agent-btn agent-btn-primary agent-btn-sm" data-pricing-open="pricingDialog{{ item.product_id }}">设置加价</button>{% endif %}</div>
+        {% if item.has_product_override and not markup_locked %}<div class="agent-pricing-card-rule">{{ item.outbound_rule }}</div>{% endif %}
+    </article>
+    {% if not markup_locked %}
+    <dialog class="agent-pricing-dialog" id="pricingDialog{{ item.product_id }}" aria-labelledby="pricingDialogTitle{{ item.product_id }}">
+        <form method="post" action="/agent/pricing" class="agent-form" data-agent-form data-pricing-form>
+            <input type="hidden" name="product_id" value="{{ item.product_id }}">
+            <div class="agent-modal-head"><div><span class="agent-page-eyebrow">商品 #{{ item.product_id }}</span><h2 id="pricingDialogTitle{{ item.product_id }}">{{ item.product_name|default('商品', true) }}</h2></div><button type="button" class="agent-icon-button" data-pricing-close aria-label="关闭">×</button></div>
+            <p class="agent-pricing-dialog-intro">本人采购价 {{ money(item.agent_price_minor, '本人采购价') }}</p>
+            <input type="hidden" name="mode" value="fixed">
+            <div class="agent-field"><label for="pricingFixed{{ item.product_id }}">{% if item.pricing_semantics_version|default(1) >= 2 %}每件固定加价（积分）{% else %}直属下级最终售价（积分）{% endif %}</label><input id="pricingFixed{{ item.product_id }}" name="fixed_price_yuan" class="agent-input" type="number" min="{{ item.outbound_input_min_yuan|default('0.00', true) }}" step="0.01" value="{{ item.outbound_input_value_yuan|default(item.outbound_price_yuan|default(item.outbound_markup_yuan|default('0.00', true), true), true) }}" placeholder="最低 {{ item.outbound_input_min_yuan|default('0.00', true) }}" required><small class="agent-field-help">{% if item.pricing_semantics_version|default(1) >= 2 %}在客户当前基准价上增加固定积分。{% else %}保存后作为直属下级最终成交价，不再叠加下级等级优惠。{% endif %}</small></div>
+            <div class="agent-modal-actions"><button type="button" class="agent-btn agent-btn-secondary" data-pricing-close>取消</button><button type="submit" class="agent-btn agent-btn-primary">保存设置</button></div>
+        </form>
+        {% if item.has_product_override %}<button type="button" class="agent-pricing-reset" data-pricing-reset data-url="/agent/pricing/{{ item.product_id }}/inherit" data-method="post" data-message="确定清除该商品的单独加价吗？客户将恢复按自身默认采购规则。">恢复默认规则</button>{% endif %}
+    </dialog>
+    {% endif %}
+{% else %}
+    <div class="agent-pricing-empty"><span class="agent-pricing-empty-icon"><i data-lucide="package-open" aria-hidden="true"></i></span><strong>暂无已上架商品</strong><p>商品上架后会自动出现在这里。</p></div>
+{% endfor %}
+</section>
+{% if pagination is defined and pricing %}{{ pager(pagination, '/agent/pricing') }}{% endif %}
+{% endblock %}

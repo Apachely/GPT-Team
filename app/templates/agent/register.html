@@ -1,0 +1,46 @@
+{% extends "agent/auth_base.html" %}
+{% set agent_public_page = true %}
+{% set agent_active_page = 'register' %}
+{% block title %}会员申请 - {{ site_name|default('运营平台', true) }}{% endblock %}
+{% block auth_content %}
+<div class="agent-onboarding">
+    <header class="auth-form-heading"><a class="auth-back" href="/agent/login"><i data-lucide="arrow-left" aria-hidden="true"></i>返回登录</a><h1 id="authTitle">加入会员</h1><p>会员合作申请</p></header>
+    {% if registration_closed|default(false) %}
+    <div class="auth-unavailable" role="status"><i data-lucide="lock-keyhole" aria-hidden="true"></i><h2>会员注册暂未开放</h2></div>
+    <a class="agent-btn agent-btn-primary agent-btn-block" href="/agent/login">返回会员登录</a>
+    {% else %}
+    <section class="agent-onboarding-panel">
+        <form class="agent-form agent-onboarding-form" method="post" action="/agent/auth/register" data-agent-form data-json>
+            <div class="agent-field">
+                <label for="agentRegisterInvite">邀请码 <span class="agent-required">*</span></label>
+                <input id="agentRegisterInvite" name="invite_code" class="agent-input" required maxlength="64" autocomplete="off" value="{{ invite_code|default('', true) }}" placeholder="请输入邀请码"{% if invite_code|default('', true) %} readonly aria-readonly="true"{% endif %}>
+                {% if invite_context|default('', true) %}<input id="agentRegisterInviteContext" type="hidden" name="invite_context" value="{{ invite_context }}">{% endif %}
+            </div>
+            <div class="agent-grid agent-grid-2">
+                <div class="agent-field"><label for="agentRegisterUsername">用户名 <span class="agent-required">*</span></label><input id="agentRegisterUsername" name="username" class="agent-input" required minlength="3" maxlength="64" autocomplete="username" placeholder="3-64 个字符"></div>
+                <div class="agent-field"><label for="agentRegisterDisplayName">显示名称</label><input id="agentRegisterDisplayName" name="display_name" class="agent-input" maxlength="60" placeholder="选填"></div>
+            </div>
+            <div class="agent-grid agent-grid-2">
+                <div class="agent-field"><label for="agentRegisterContactType">联系方式 <span class="agent-required">*</span></label><select id="agentRegisterContactType" name="contact_type" class="agent-input" required><option value="qq">QQ</option><option value="wechat">微信</option></select></div>
+                <div class="agent-field"><label for="agentRegisterContactValue">联系号 <span class="agent-required">*</span></label><input id="agentRegisterContactValue" name="contact_value" class="agent-input" required minlength="1" maxlength="128" autocomplete="off" placeholder="请输入 QQ 号或微信号"></div>
+            </div>
+            <div class="agent-field">
+                <label for="agentRegisterEmail">联系邮箱 <span class="agent-required">*</span></label>
+                <div class="agent-input-action"><input id="agentRegisterEmail" name="email" class="agent-input" type="email" required autocomplete="email" placeholder="name@example.com"><button type="button" class="agent-btn agent-btn-secondary" data-agent-send-code data-verification-scope="member-register" data-url="/agent/auth/send-code" data-invite-field="agentRegisterInvite" data-invite-context-field="agentRegisterInviteContext" data-email-field="agentRegisterEmail">发送验证码</button></div>
+            </div>
+            <div class="agent-field"><label for="agentRegisterCode">邮箱验证码 <span class="agent-required">*</span></label><input id="agentRegisterCode" name="code" class="agent-input agent-code-input" required inputmode="text" pattern="[A-Za-z0-9]{6}" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="6 位字母与数字"></div>
+            <div class="agent-grid agent-grid-2">
+                <div class="agent-field"><label for="agentRegisterPassword">登录密码 <span class="agent-required">*</span></label><div class="auth-password-field"><input id="agentRegisterPassword" name="password" class="agent-input" type="password" data-auth-password required minlength="8" autocomplete="new-password" placeholder="至少 8 位"><button type="button" data-auth-toggle="agentRegisterPassword" aria-label="显示登录密码" title="显示登录密码" aria-pressed="false"><i data-lucide="eye" aria-hidden="true"></i></button></div></div>
+                <div class="agent-field"><label for="agentRegisterConfirm">确认密码 <span class="agent-required">*</span></label><div class="auth-password-field"><input id="agentRegisterConfirm" name="confirm" class="agent-input" type="password" data-auth-password required minlength="8" autocomplete="new-password" placeholder="再次输入密码"><button type="button" data-auth-toggle="agentRegisterConfirm" aria-label="显示确认密码" title="显示确认密码" aria-pressed="false"><i data-lucide="eye" aria-hidden="true"></i></button></div></div>
+            </div>
+            {% if turnstile_enabled and turnstile_site_key %}<div class="agent-onboarding-turnstile"><div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="light"></div></div>{% endif %}
+            <label class="agent-check"><input type="checkbox" name="agree" value="1" required><span>我已阅读并同意会员合作规则及隐私说明</span></label>
+            <button class="agent-btn agent-btn-primary agent-btn-block agent-btn-large" type="submit">提交会员申请</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if turnstile_enabled and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+{% endblock %}

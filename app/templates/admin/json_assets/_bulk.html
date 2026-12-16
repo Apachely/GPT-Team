@@ -1,0 +1,11 @@
+<div class="workspace-bulk" data-workspace-bulk="{{ 'mailboxes' if json_section == 'mailbox_pool' else 'jobs' }}" hidden
+     data-workspace-total="{{ json_total }}" data-workspace-query="{{ mailbox_query|default('')|tojson|forceescape }}" data-workspace-status="{{ mailbox_status|default('')|tojson|forceescape }}">
+  <strong>已选 <span data-workspace-selected-count>0</span> 条</strong>
+  {% if json_section == 'mailbox_pool' %}
+  <button class="btn btn-secondary" type="button" data-workspace-all-pages>全选全部 <span data-workspace-all-count>{{ json_total }}</span> 条</button>
+  <button class="btn btn-secondary" type="button" data-workspace-bulk-action="quarantined">隔离</button>
+  <button class="btn btn-secondary" type="button" data-workspace-bulk-action="pending">恢复待使用</button>
+  {% endif %}
+  <button class="btn btn-danger" type="button" data-workspace-bulk-action="delete"><i data-lucide="trash-2" aria-hidden="true"></i>删除</button>
+  <button class="btn btn-secondary json-icon-button" type="button" data-workspace-clear title="取消选择" aria-label="取消选择"><i data-lucide="x" aria-hidden="true"></i></button>
+</div>

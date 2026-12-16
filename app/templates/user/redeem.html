@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ site_name|default('运营平台') }} 兑换</title>
+    {% set public_asset_version = app_version|default('dev', true) ~ '-redemption-terms-v4' %}
+    <script>window.__ASSET_VERSION__ = {{ public_asset_version|tojson }};</script>
+    <link rel="icon" href="{{ site_logo|default('/static/brand/black-cat-logo.png', true) }}">
+    <link rel="stylesheet" href="/static/css/user.css?v={{ app_version|default('dev', true) }}">
+    <script src="/static/js/vendor/lucide.min.js?v=1.41.0" defer></script>
+    <link rel="stylesheet" href="/static/css/customer-actions.css?v={{ public_asset_version }}">
+    <link rel="stylesheet" href="/static/css/redemption-queue.css?v={{ app_version|default('dev', true) }}">
+    <link rel="stylesheet" href="/static/css/multi-warranty.css?v={{ public_asset_version }}">
+    <script type="module" src="/static/js/warranty-redemption.js?v={{ public_asset_version }}-serial-20260921"></script>
+    <script type="module" src="/static/js/customer-confirmation.js?v={{ public_asset_version }}"></script>
+</head>
+
+<body class="redeem-page split-screen" data-active-tab="{{ 'refresh' if request is defined and request.query_params.get('tab') == 'refresh' else 'redeem' }}" data-ui-theme="split" data-ui-style="split-screen" data-seat-template="{{ seat_template|default('classic') }}">
+    {% set public_seats = seat_overview|default({}, true) %}
+    {% set public_available = public_seats['available_seats']|default(remaining_spots|default(0)) %}
+    {% set public_standard_available = public_seats['standard_available_seats']|default(0) %}
+    {% set public_premium_available = public_seats['premium_available_seats']|default(0) %}
+    {% set public_next_release = public_seats['next_release_at']|default(none) %}
+    {% set public_groups = public_seats['groups']|default([], true) %}
+    {% set public_json_inventory = public_seats['json_inventory']|default({}, true) %}
+    {% set public_claim_activity = public_seats['claim_activity']|default([], true) %}
+    {% macro public_inventory_cards() %}
+    <section class="public-seat-mini" aria-label="标准与高级可新兑换库存" aria-live="polite">
+        {% for kind, label, seats in [('standard', '标准席位', public_standard_available), ('premium', '高级席位', public_premium_available)] %}
+        {% set json_count = public_json_inventory.get(kind + '_available') %}
+        {% set json_ready = public_json_inventory.get('status') == 'ready' and json_count is number and json_count >= 0 %}
+        {% set seats_ready = seats is number and seats >= 0 %}
+        <div class="public-seat-mini-item">
+            <div class="public-seat-mini-heading"><span class="public-seat-mini-swatch is-{{ kind }}" aria-hidden="true"></span><span>{{ label }}</span></div>
+            <div class="public-inventory-metric is-json{% if not json_ready %} is-unavailable{% elif json_count == 0 %} is-empty{% endif %}">
+                <span>JSON 剩余</span><span class="public-inventory-value"><strong data-json-{{ kind }}-available{% if not json_ready %} aria-label="库存更新中"{% endif %}>{{ json_count if json_ready else '—' }}</strong><small data-json-unit{% if not json_ready %} hidden{% endif %}>个</small></span>
+            </div>
+            <div class="public-inventory-metric{% if not seats_ready %} is-unavailable{% elif seats == 0 %} is-empty{% endif %}">
+                <span>可新兑换</span><span class="public-inventory-value"><strong data-seat-{{ kind }}-available{% if not seats_ready %} aria-label="席位更新中"{% endif %}>{{ seats if seats_ready else '—' }}</strong><small data-seat-unit{% if not seats_ready %} hidden{% endif %}>席</small></span>
+            </div>
+            {% set next_release = public_seats.get(kind + '_next_release_at') %}
+            <div class="public-inventory-release">
+                <span>{{ '标准卡' if kind == 'standard' else '高级卡' }}最近释放</span>
+                <time data-seat-release-type="{{ kind }}" data-release-at="{{ next_release or '' }}">{% if next_release %}{{ next_release[5:16]|replace('T', ' ') }}{% else %}暂无释放排期{% endif %}</time>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+    {% endmacro %}
+    {% macro public_claim_feed() %}
+    <section class="le-code-feed" id="publicClaimFeed" aria-label="最近领取">
+        <div class="public-claim-feed-heading"><strong>最近领取</strong><span>席位兑换 · JSON 下载</span></div>
+        <div class="le-code-feed-viewport" tabindex="0" role="region" aria-label="最近领取记录，可滚动查看更多">
+            <div class="le-code-feed-track" id="publicClaimFeedTrack" data-initial-activity="{{ public_claim_activity[:20]|tojson|forceescape }}">
+                <div class="public-claim-feed-source" aria-live="polite">
+                {% for item in public_claim_activity[:20] %}
+                <div class="le-code-feed-row">
+                    <span class="public-claim-type{% if item.kind == 'json' %} is-json{% endif %}">{{ 'JSON' if item.kind == 'json' else '席位' }} · {{ '高级' if item.seat_type == 'premium' else '标准' }}</span>
+                    <code title="{{ item.masked_code }}">{{ item.masked_code }}</code>
+                    <span class="le-code-status le-code-status-{{ item.status }}">{{ '已下载' if item.kind == 'json' else '已兑换' }}</span>
+                    <time datetime="{{ item.occurred_at }}" title="{{ item.occurred_at[:19]|replace('T', ' ') }}（北京时间）">{{ item.occurred_at[5:16]|replace('T', ' ') }}</time>
+                </div>
+                {% else %}
+                <div class="le-code-feed-empty">暂无领取记录</div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endmacro %}
+
+    {% set scrolling_notices = announcements|rejectattr('display_mode', 'equalto', 'modal')|list %}
+    {% set popup_notices = announcements|selectattr('display_mode', 'in', ['modal', 'both'])|list %}
+    {% if popup_notices %}
+    <link rel="stylesheet" href="/static/css/agent-announcements.css?v={{ public_asset_version }}">
+    {% with agent_announcements=popup_notices, announcement_static=true, announcement_dialog_only=true, agent_no='public' %}
+    {% include "agent/_announcements.html" %}
+    {% endwith %}
+    <script src="/static/js/vendor/markdown-it.min.js" defer></script>
+    <script src="/static/js/agent-announcements.js?v={{ public_asset_version }}" defer></script>
+    {% endif %}
+    {% if scrolling_notices %}
+    <section id="announcementBar" class="announcement-bar announcement-top" role="region" aria-label="系统公告">
+        <div class="announcement-bar-viewport">
+            <div class="announcement-bar-track" id="announcementBarTrack"></div>
+        </div>
+        <button type="button" class="announcement-bar-control" id="announcementDismissBtn" aria-label="关闭公告"><i data-lucide="x"></i></button>
+    </section>
+    {% endif %}
+
+    <div class="page-wrap">
+        <div class="container full-layout">
+            <div class="redeem-workspace-layout">
+            <aside class="seat-overview split-visual-panel" aria-labelledby="seatOverviewTitle">
+                <div class="light-rays-container" id="seatLightRays" aria-hidden="true"></div>
+                <div class="split-brand">
+                    <strong>{{ site_name|default('运营平台') }}</strong>
+                    <span data-seat-sync-status data-sync-state="{{ public_seats.get('sync', {}).get('status', 'unverified') }}">{{ '席位已核验' if public_seats.get('sync', {}).get('verified') else '等待核验' }}</span>
+                </div>
+                {% if seat_template|default('classic') != 'focus' %}
+                {{ public_inventory_cards() }}
+                <div class="seat-overview-head">
+                    <div>
+                        <span class="seat-overview-kicker">可兑换席位概览</span>
+                        <h2 id="seatOverviewTitle" data-seat-summary>
+                            {% if public_available is number and public_available > 0 %}当前有 {{ public_available }} 个可新兑换席位
+                            {% elif public_next_release %}当前无空位
+                            {% else %}当前无可新兑换席位{% endif %}
+                        </h2>
+                    </div>
+                </div>
+                <div class="seat-group-grid seat-group-count-{{ public_groups|length }}" id="seatGroupGrid" data-group-count="{{ public_groups|length }}">
+                    {% if public_groups %}
+                    <div class="seat-group-track{% if public_groups|length > 2 %} is-looping{% endif %}">
+                    {% for group in public_groups %}
+                    <article class="seat-group-card seat-group-{{ group.status }}">
+                        <div class="seat-group-title">
+                            <strong>{{ group.label }}</strong>
+                            <span>{{ '质保车位' if group.seat_type == 'warranty' else '普通车位' }}</span>
+                        </div>
+                        <div class="seat-group-count"><strong>{{ group.available }}</strong><span>可新兑换 / 共 {{ group.capacity }}</span></div>
+                        {% if group.unredeemed %}
+                        <div class="seat-group-reserved">另有 {{ group.unredeemed }} 席已被其他卡预留</div>
+                        {% endif %}
+                        <div class="seat-group-state">
+                            {% if group.status == 'available' %}有空位
+                            {% elif group.status == 'full' %}已满
+                            {% else %}暂不可用{% endif %}
+                        </div>
+                        {% if group.next_release_at %}
+                        <div class="seat-group-release" data-release-at="{{ group.next_release_at or '' }}">
+                            {{ group.scheduled_releases|default(0, true) }} 席已排期 · 最近释放：{{ group.next_release_at }}
+                        </div>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                    {% if public_groups|length > 2 %}
+                    {% for group in public_groups %}
+                    <article class="seat-group-card seat-group-{{ group.status }}" aria-hidden="true">
+                        <div class="seat-group-title">
+                            <strong>{{ group.label }}</strong>
+                            <span>{{ '质保车位' if group.seat_type == 'warranty' else '普通车位' }}</span>
+                        </div>
+                        <div class="seat-group-count"><strong>{{ group.available }}</strong><span>可新兑换 / 共 {{ group.capacity }}</span></div>
+                        {% if group.unredeemed %}
+                        <div class="seat-group-reserved">另有 {{ group.unredeemed }} 席已被其他卡预留</div>
+                        {% endif %}
+                        <div class="seat-group-state">
+                            {% if group.status == 'available' %}有空位
+                            {% elif group.status == 'full' %}已满
+                            {% else %}暂不可用{% endif %}
+                        </div>
+                        {% if group.next_release_at %}
+                        <div class="seat-group-release">
+                            {{ group.scheduled_releases|default(0, true) }} 席已排期 · 最近释放：{{ group.next_release_at }}
+                        </div>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                    {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="seat-overview-empty">暂无正在运营的车位组</div>
+                    {% endif %}
+                </div>
+                <p class="seat-overview-note">数字仅统计可给新用户直接兑换的席位；已被其他卡预留的席位不计入。释放时间以实际处理结果为准。<span id="seatOverviewUpdatedAt">{{ '官方核验 ' + public_seats.get('sync', {}).get('last_success_at') if public_seats.get('sync', {}).get('last_success_at') else '等待官方核验' }}</span></p>
+                {{ public_claim_feed() }}
+                {% else %}
+                <div class="le-wrap">
+                    <div class="liquid-ether-container" id="leEther"></div>
+                    <div class="le-vignette"></div>
+                    <div class="le-header">
+                        <div class="le-brand">{{ site_name|default('运营平台') }}</div>
+                        {{ public_inventory_cards() }}
+                        <div class="le-status" data-seat-sync-status data-sync-state="{{ public_seats.get('sync', {}).get('status', 'unverified') }}">{{ '席位已核验' if public_seats.get('sync', {}).get('verified') else '等待核验' }}</div>
+                    </div>
+                    <div class="le-stage">
+                        <div class="le-seat-block">
+                            <div class="le-seat-heading">
+                                <div class="le-label-top">当前剩余车位<b>REMAINING</b></div>
+                            </div>
+                            <div class="le-num-row">
+                                <div class="le-digits{% if public_available is not number %} le-unavailable{% elif public_available == 0 %} le-zero{% endif %}" id="leDigits" data-value="{{ public_available if public_available is number else '' }}"></div>
+                                <div class="le-label-sub">可新兑换席位<b>SELLABLE</b></div>
+                            </div>
+                            <div class="le-divider"></div>
+                            {{ public_claim_feed() }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </aside>
+
+            <div class="redeem-action-column split-content-panel">
+                <div class="panel-head panel-head-with-meta split-action-header">
+                    <div>
+                        <h2 id="publicActionTitle">激活 GPT Team</h2>
+                        <p id="publicActionSubtitle">输入卡密后，系统会自动识别交付方式并展示下一步。</p>
+                    </div>
+                </div>
+            <section class="main-shell">
+                <nav class="top-nav-tabs" role="tablist" aria-label="兑换页功能导航">
+                    <div class="tab-indicator" id="tabIndicator" aria-hidden="true"></div>
+                    <button type="button" id="tabRedeem" class="top-tab active" data-tab="redeem" role="tab" aria-selected="true" aria-controls="redeemPanel">
+                        <i data-lucide="gift"></i> 自助上车
+                    </button>
+                    <button type="button" id="tabWarranty" class="top-tab" data-tab="warranty" role="tab" aria-selected="false" aria-controls="warrantyPanel">
+                        <i data-lucide="shield"></i> 质保查询
+                    </button>
+                    <button type="button" id="tabRefresh" class="top-tab" data-tab="refresh" role="tab" aria-selected="false" aria-controls="refreshPanel">
+                        <i data-lucide="refresh-cw"></i> 账号修复
+                    </button>
+                </nav>
+
+                <div id="step1" class="step active">
+                    <section id="redeemPanel" class="tab-panel active" role="tabpanel" aria-labelledby="tabRedeem">
+                        <div class="info-box">
+                            <i data-lucide="info" class="info-icon"></i>
+                            <p>先输入卡密验证商品。邮箱邀请商品会在下一步填写接收邮箱，JSON 商品可直接领取账号文件。</p>
+                        </div>
+                        <form id="verifyForm" class="stack-form">
+                            <div class="form-group">
+                                <label for="code">兑换码 <span class="required-star">*</span></label>
+                                <div class="field-wrap">
+                                    <i data-lucide="key-round" class="field-icon"></i>
+                                    <input type="text" id="code" name="code" required placeholder="请输入完整兑换码" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+                                </div>
+                                <div class="code-hint-row">
+                                    <p class="field-hint">区分大小写，建议复制粘贴。</p>
+                                    {% if card_purchase_url %}<a class="card-purchase-link" href="{{ card_purchase_url }}" target="_blank" rel="noopener noreferrer">还没有卡密？去获取卡密</a>{% endif %}
+                                </div>
+                            </div>
+
+                            <section id="multiWarrantyPanel" class="multi-warranty-panel" hidden aria-label="卡密绑定与使用规则"></section>
+                            <div class="form-group" id="inviteEmailGroup" hidden style="display: none;">
+                                <label for="email">邮箱地址 <span class="required-star">*</span></label>
+                                <div class="field-wrap">
+                                    <i data-lucide="mail" class="field-icon"></i>
+                                    <input type="email" id="email" name="email" required disabled maxlength="254" placeholder="完整邮箱地址，后缀不限" class="form-input" autocomplete="email">
+                                </div>
+                            </div>
+
+                            {% if turnstile_enabled and turnstile_site_key %}
+                            <div class="turnstile-field" aria-label="人机验证">
+                                <div id="redeemTurnstile" class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-size="flexible" data-callback="onRedeemTurnstileSuccess"></div>
+                            </div>
+                            {% endif %}
+
+                            <button type="submit" class="btn btn-primary" id="verifyBtn">
+                                <i data-lucide="shield-check"></i> 验证卡密
+                            </button>
+                        </form>
+                    </section>
+
+
+                    <section id="refreshPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabRefresh">
+                        {% include "user/_repair_tool.html" %}
+                    </section>
+
+                    <section id="warrantyPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabWarranty">
+                        <div class="info-box warranty-policy-notice">
+                            <i data-lucide="shield-check" class="info-icon"></i>
+                            <p>{{ warranty_notice }}</p>
+                        </div>
+
+                        <form id="warrantyForm" class="warranty-query-form">
+                            <div class="warranty-query-row">
+                                <div class="form-group warranty-query-field">
+                                    <label for="warrantyInput">原兑换码</label>
+                                    <div class="field-wrap">
+                                        <i data-lucide="search" class="field-icon"></i>
+                                        <input type="text" id="warrantyInput" name="warrantyInput" placeholder="请输入原兑换码" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-secondary warranty-query-btn" id="checkWarrantyBtn">
+                                    <i data-lucide="search-check"></i> 查询质保状态
+                                </button>
+                            </div>
+                            {% if turnstile_enabled and turnstile_site_key %}
+                            <div class="turnstile-field warranty-turnstile" aria-label="人机验证">
+                                <div id="warrantyTurnstile" class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-size="flexible" data-callback="onWarrantyTurnstileSuccess"></div>
+                            </div>
+                            {% endif %}
+                        </form>
+
+                        <div id="warrantyResultContainer" class="warranty-result-container" hidden>
+                            <div id="warrantyContent" tabindex="-1"></div>
+                        </div>
+                    </section>
+                </div>
+
+                <div id="step3" class="step" aria-live="polite" aria-atomic="true">
+                    <div class="result-shell">
+                        <div id="resultContent" tabindex="-1"></div>
+                    </div>
+                </div>
+            </section>
+            <footer class="redeem-footer">
+                <p><span>{{ site_name|default('系统服务') }}</span> · v{{ app_version|default('') }}</p>
+            </footer>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script>
+        window.REDEEM_ANNOUNCEMENTS = {{ scrolling_notices|tojson }};
+        window.REDEEM_TURNSTILE = {
+            enabled: {{ turnstile_enabled|tojson }},
+            siteKey: {{ turnstile_site_key|tojson }}
+        };
+    </script>
+    {% if turnstile_enabled and turnstile_site_key %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+    {% if seat_template|default('classic') == 'focus' %}
+    <script src="/static/js/vendor/three.min.js?v={{ app_version|default('dev', true) }}"></script>
+    <script src="/static/js/liquid-ether.js?v={{ app_version|default('dev', true) }}"></script>
+    {% endif %}
+    <script src="/static/js/csrf.js?v={{ app_version|default('dev', true) }}"></script>
+    <script src="/static/js/public-light-rays.js?v={{ app_version|default('dev', true) }}-shared1"></script>
+    <script src="/static/js/redeem.js?v={{ public_asset_version }}-shared-rays1"></script>
+    <script>document.addEventListener('DOMContentLoaded', () => window.lucide?.createIcons());</script>
+</body>
+</html>

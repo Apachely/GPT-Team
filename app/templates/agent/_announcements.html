@@ -1,0 +1,19 @@
+<section class="agent-notices" data-agent-announcements data-account="{{ (agent_summary|default({})).get('id', agent_no|default('public')) }}"{% if announcement_static|default(false) %} data-static-notices{% endif %}{% if announcement_dialog_only|default(false) %} data-dialog-only{% endif %} aria-label="公告" hidden>
+    <script type="application/json" data-notice-data>{{ agent_announcements|default([])|tojson }}</script>
+    <div class="agent-notice-bar"{% if announcement_dialog_only|default(false) %} hidden{% endif %}>
+        <span class="agent-notice-label"><i data-lucide="megaphone" aria-hidden="true"></i><strong>公告</strong></span>
+        <button type="button" class="agent-notice-preview" data-notice-open aria-haspopup="dialog"><span class="agent-notice-viewport" data-notice-viewport><span class="agent-notice-track" data-notice-summary></span></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+        <div class="agent-notice-controls">
+            <button type="button" class="agent-icon-button" data-notice-prev aria-label="上一条公告" title="上一条公告"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+            <span class="agent-notice-count" data-notice-count aria-live="polite"></span>
+            <button type="button" class="agent-icon-button" data-notice-next aria-label="下一条公告" title="下一条公告"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+            <button type="button" class="agent-icon-button" data-notice-pause aria-label="暂停公告滚动" title="暂停公告滚动" aria-pressed="false" hidden><span data-notice-pause-icon><i data-lucide="pause" aria-hidden="true"></i></span><span data-notice-play-icon hidden><i data-lucide="play" aria-hidden="true"></i></span></button>
+            <button type="button" class="agent-icon-button" data-notice-dismiss aria-label="关闭本条公告" title="关闭本条公告"><i data-lucide="x" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <dialog class="agent-notice-dialog" aria-labelledby="agentNoticeTitle">
+        <header class="agent-notice-dialog-head"><h2 id="agentNoticeTitle">公告</h2><button type="button" class="agent-icon-button" data-notice-close aria-label="关闭公告详情" title="关闭公告详情"><i data-lucide="x" aria-hidden="true"></i></button></header>
+        <div class="agent-notice-body" data-notice-body></div>
+        <footer class="agent-notice-dialog-foot"><time data-notice-updated></time><button type="button" class="agent-btn agent-btn-primary" data-notice-close>关闭</button></footer>
+    </dialog>
+</section>

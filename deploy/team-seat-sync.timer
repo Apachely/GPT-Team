@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Team seat snapshots every minute
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+AccuracySec=1
+Unit=team-seat-sync.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,35 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'network' %}
+{% from "agent/_macros.html" import money, status_badge, pager %}
+{% block title %}直属客户 - 客户工作台{% endblock %}
+{% block content %}
+<div class="agent-page-head"><div><h1>直属客户</h1></div></div>
+<div class="agent-toolbar">
+  <span>直属 {{ network_summary.direct_count|default(0, true) }} 人</span>
+  <span>累计佣金 {{ money(network_summary.commission_minor|default(0, true), '累计佣金') }}</span>
+</div>
+<form method="get" action="/agent/network" class="agent-form">
+  <div class="agent-field"><label for="customerQuery">客户编号 / 名称 / 邮箱</label>
+    <input id="customerQuery" name="q" class="agent-input" value="{{ filters.q|default('', true) }}">
+  </div>
+  <button type="submit" class="agent-btn agent-btn-secondary"><i data-lucide="search" aria-hidden="true"></i>查询</button>
+</form>
+{% for node in network|default([], true) %}
+<section class="agent-network-node" data-level="direct">
+  <div class="agent-network-copy">
+    <strong>{{ node.display_name }}</strong>
+    <span><code>{{ node.agent_no|default('待生成', true) }}</code></span>
+    <span>{{ node.email|default('未填写', true) }}</span>
+  </div>
+  <div class="agent-network-meta">
+    {{ status_badge(node.status, node.status_label) }}
+    <div>可用余额 {{ money(node.balance_minor, '可用余额') }}</div>
+    <div>累计消费 {{ money(node.consumption_minor, '累计消费') }}</div>
+    <div>累计分润 {{ money(node.commission_minor, '累计分润') }}</div>
+  </div>
+</section>
+{% else %}
+<div class="agent-empty"><strong>暂无直属客户</strong></div>
+{% endfor %}
+{% if pagination is defined %}{{ pager(pagination, '/agent/network') }}{% endif %}
+{% endblock %}

@@ -1,0 +1,163 @@
+{% extends "agent/auth_base.html" %}
+{% set agent_public_page = true %}
+{% set agent_active_page = 'login' %}
+{% block title %}会员登录 - {{ site_name|default('运营平台', true) }}{% endblock %}
+{% block auth_content %}
+<section class="agt-login-box">
+    <header class="auth-form-heading"><span class="auth-form-kicker">会员工作台</span><h1 id="authTitle">欢迎回来</h1><p>登录会员账号</p></header>
+            <div class="agt-login-tabs" role="tablist" aria-label="登录方式">
+                <button type="button" class="agt-login-tab is-active" data-mode="password" role="tab" aria-selected="true">密码登录</button>
+                <button type="button" class="agt-login-tab" data-mode="code" role="tab" aria-selected="false">邮箱验证码登录</button>
+            </div>
+            <form id="agentLoginForm" novalidate>
+                <div class="agt-field">
+                    <label for="agIdentifier">邮箱 / 用户名</label>
+                    <input type="text" id="agIdentifier" class="agt-input" autocomplete="username" required>
+                </div>
+                <div id="agPasswordBlock" class="agt-field">
+                    <label for="agPassword">登录密码</label>
+                    <div class="agt-input-wrap">
+                        <input type="password" id="agPassword" class="agt-input" autocomplete="current-password" data-auth-password required>
+                        <button type="button" class="agt-input-btn agt-password-toggle" id="agTogglePw" aria-label="显示密码" title="显示密码" aria-pressed="false"><span data-password-eye><i data-lucide="eye" aria-hidden="true"></i></span><span data-password-eye-off hidden><i data-lucide="eye-off" aria-hidden="true"></i></span></button>
+                    </div>
+                </div>
+                <div id="agCodeBlock" class="agt-field" style="display:none">
+                    <label for="agCode">邮箱验证码</label>
+                    <div class="agt-input-wrap">
+                        <input type="text" id="agCode" class="agt-input" inputmode="text" pattern="[A-Za-z0-9]{6}" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false">
+                        <button type="button" class="agt-input-btn" id="agSendCode" data-verification-scope="member-login">发送验证码</button>
+                    </div>
+                    <small class="agt-field-hint">验证码将发送到上方填写的会员邮箱</small>
+                </div>
+                {% if turnstile_enabled and turnstile_site_key %}
+                <div class="agt-turnstile"><div id="agentLoginTurnstile" class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="light"></div></div>
+                {% endif %}
+                <div id="agError" class="agt-error" role="alert" aria-live="assertive">
+                    <i data-lucide="circle-alert" aria-hidden="true"></i>
+                    <span id="agErrorText"></span>
+                </div>
+                <button type="submit" id="agSubmit" class="agt-submit">登录会员中心</button>
+            </form>
+
+            <p class="agt-login-switch"><a href="/agent/forgot-password">忘记密码</a>{% if agent_registration_enabled|default(false) %}<a href="/agent/register">申请成为会员</a>{% else %}<span>会员注册暂未开放</span>{% endif %}</p>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="/static/js/console-entry.js"></script>
+{% if turnstile_enabled and turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+<script>
+(() => {
+    const TURNSTILE_ENABLED = {{ turnstile_enabled|default(false)|tojson }};
+    const form = document.getElementById('agentLoginForm');
+    const identifier = document.getElementById('agIdentifier');
+    const password = document.getElementById('agPassword');
+    const code = document.getElementById('agCode');
+    const passwordBlock = document.getElementById('agPasswordBlock');
+    const codeBlock = document.getElementById('agCodeBlock');
+    const errorEl = document.getElementById('agError');
+    const errorText = document.getElementById('agErrorText');
+    const submitBtn = document.getElementById('agSubmit');
+    let mode = 'password';
+
+    function showNotice(msg, type = 'error') {
+        errorText.textContent = msg;
+        errorEl.classList.toggle('is-success', type === 'success');
+        errorEl.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        errorEl.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
+        errorEl.classList.add('show');
+    }
+    function showError(msg) { showNotice(msg, 'error'); }
+    function hideError() { errorEl.classList.remove('show', 'is-success'); }
+
+    document.querySelectorAll('.agt-login-tab').forEach((tab) => tab.addEventListener('click', () => {
+        mode = tab.dataset.mode;
+        document.querySelectorAll('.agt-login-tab').forEach((t) => {
+            const active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', String(active));
+        });
+        passwordBlock.style.display = mode === 'password' ? '' : 'none';
+        codeBlock.style.display = mode === 'code' ? '' : 'none';
+        password.required = mode === 'password';
+        code.required = mode === 'code';
+        hideError();
+    }));
+    document.getElementById('agTogglePw').addEventListener('click', () => {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        const button = document.getElementById('agTogglePw');
+        button.title = button.ariaLabel = visible ? '隐藏密码' : '显示密码';
+        button.setAttribute('aria-pressed', String(visible));
+        button.querySelector('[data-password-eye]').hidden = visible;
+        button.querySelector('[data-password-eye-off]').hidden = !visible;
+    });
+    const sendCodeButton = document.getElementById('agSendCode');
+    const sendCodeCooldown = window.VerificationCooldown.attach(sendCodeButton, sendCodeButton.dataset.verificationScope);
+    sendCodeButton.addEventListener('click', async () => {
+        if (sendCodeButton.disabled || sendCodeCooldown.remaining() > 0) return;
+        const email = identifier.value.trim();
+        if (!email || !email.includes('@')) { showError('邮箱验证码登录需先填写会员邮箱'); return; }
+        hideError();
+        const btn = document.getElementById('agSendCode');
+        btn.disabled = true; btn.classList.add('loading'); btn.setAttribute('aria-busy', 'true');
+        btn.innerHTML = '<span class="agt-spinner" aria-hidden="true"></span>发送中…';
+        try {
+            const resp = await fetch('/agent/auth/login-code', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || data.success !== true) {
+                if (resp.status === 429) sendCodeCooldown.start(Number(resp.headers.get('Retry-After')));
+                throw new Error(data.detail || data.message || '验证码发送失败');
+            }
+            sendCodeCooldown.start();
+            showNotice(data.message || '验证码已发送，请查收邮箱', 'success');
+        } catch (err) { showError(err.message); }
+        finally {
+            btn.disabled = false; btn.classList.remove('loading'); btn.removeAttribute('aria-busy');
+            btn.textContent = '发送验证码'; sendCodeCooldown.refresh();
+        }
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        hideError();
+        if (!identifier.value.trim()) { showError('请输入邮箱/用户名'); return; }
+        if (mode === 'password' && !password.value) { showError('请输入登录密码'); return; }
+        if (mode === 'code' && !code.value.trim()) { showError('请输入邮箱验证码'); return; }
+        const turnstileToken = form.querySelector('[name="cf-turnstile-response"]')?.value || '';
+        if (TURNSTILE_ENABLED && !turnstileToken) { showError('请先完成 Cloudflare 人机验证'); return; }
+        submitBtn.disabled = true; submitBtn.classList.add('loading'); submitBtn.innerHTML = '<span class="agt-spinner"></span>正在验证…';
+        try {
+            const payload = {
+                identifier: identifier.value.trim(),
+                password: mode === 'password' ? password.value : null,
+                code: mode === 'code' ? code.value.trim() : null,
+                turnstile_token: turnstileToken || null
+            };
+            const resp = await fetch('/agent/auth/login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.success) {
+                let message = data.detail || data.message || `登录失败（HTTP ${resp.status}）`;
+                // 后端对“账号不存在 / 密码错误 / 账号被停用”等已给出明确文案，
+                // 只有后端刻意返回通用凭据错误时才补一句找回密码提示。
+                if (resp.status === 401 && (message === '账号或凭据错误' || message === '账号或密码错误')) {
+                    message = mode === 'password'
+                        ? '账号或密码不正确。审核通过后请使用注册时设置的密码，忘记密码可点击下方找回。'
+                        : '邮箱或验证码不正确，请重新获取验证码。';
+                }
+                throw new Error(message);
+            }
+            window.location.href = {{ login_return_to|default('', true)|tojson }} || window.consoleDestination('agent');
+        } catch (err) {
+            submitBtn.disabled = false; submitBtn.classList.remove('loading'); submitBtn.textContent = '登录会员中心';
+            if (TURNSTILE_ENABLED && window.turnstile) window.turnstile.reset(document.getElementById('agentLoginTurnstile'));
+            showError(err.message || '登录失败，请稍后重试');
+        }
+    });
+})();
+</script>
+{% endblock %}

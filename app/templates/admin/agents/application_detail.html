@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set active_page = 'agents' %}
+{% from "admin/agents/_module.html" import navigation %}
+{% block title %}会员申请 {{ application.reference }} - {{ site_name|default('运营平台', true) }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ navigation('applications') }}
+    <div class="agent-admin-header">
+        <div>
+            <a href="/admin/agents/applications" class="text-muted small">&larr; 返回申请列表</a>
+            <h1 style="margin-top:.35rem;">申请详情 {{ application.reference }}</h1>
+            <p>{{ application.display_name|default(application.username, true) }} · {{ application.email }}</p>
+        </div>
+        {% if application.status in ['pending', 'reviewing'] %}
+        <div class="page-header-actions">
+            <button type="button" class="btn btn-primary" data-admin-confirm data-url="/admin/agents/applications/{{ application.id }}/approve" data-message="确定通过该会员申请吗？">通过申请</button>
+            <button type="button" class="btn btn-danger" data-admin-reject data-url="/admin/agents/applications/{{ application.id }}/reject" data-application="{{ application.reference }}">拒绝申请</button>
+        </div>
+        {% endif %}
+    </div>
+    <div class="agent-admin-detail-grid">
+        <section class="content-section workbench-panel">
+            <div class="agent-admin-table-head"><h2>申请资料</h2><span class="status-badge status-{{ application.status }}">{{ application.status_label }}</span></div>
+            <dl class="agent-admin-definition">
+                <div><dt>申请编号</dt><dd><code>{{ application.reference }}</code></dd></div>
+                <div><dt>显示名称</dt><dd>{{ application.display_name|default('-', true) }}</dd></div>
+                <div><dt>用户名</dt><dd>{{ application.username|default('-', true) }}</dd></div>
+                <div><dt>邮箱</dt><dd>{{ application.email }}</dd></div>
+                <div><dt>联系方式</dt><dd>{{ application.contact_label|default('未填写', true) }}：{{ application.contact_value|default('历史申请未填写', true) }}</dd></div>
+                <div><dt>邀请码记录 ID</dt><dd><code>{{ application.invite_code_id|default('无', true) }}</code></dd></div>
+                <div><dt>提交时间</dt><dd>{{ application.created_at|default('-', true) }}</dd></div>
+                <div><dt>审核时间</dt><dd>{{ application.reviewed_at|default('尚未审核', true) }}</dd></div>
+                <div><dt>审核备注</dt><dd>{{ application.review_note|default('无', true) }}</dd></div>
+            </dl>
+        </section>
+        <section class="content-section workbench-panel">
+            <div class="agent-admin-table-head"><h2>账号状态</h2><span>{{ account.status_label if account else '未创建' }}</span></div>
+            {% if account %}
+            <dl class="agent-admin-definition">
+                <div><dt>账号 ID</dt><dd>{{ account.id }}</dd></div>
+                <div><dt>会员编号</dt><dd><code>{{ account.agent_no|default('审核后生成', true) }}</code></dd></div>
+                <div><dt>角色</dt><dd>会员</dd></div>
+                <div><dt>账号状态</dt><dd>{{ account.status_label }}</dd></div>
+                <div><dt>创建时间</dt><dd>{{ account.created_at|default('-', true) }}</dd></div>
+                <div><dt>最后登录</dt><dd>{{ account.last_login_at|default('从未登录', true) }}</dd></div>
+            </dl>
+            {% else %}
+            <div class="empty-state"><p>该申请没有关联账号，无法通过审核。</p></div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

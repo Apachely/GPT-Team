@@ -1,0 +1,28 @@
+{% macro money(minor, label='金额', sensitive=false) -%}
+<span class="agent-amount">{{ '%.2f'|format((minor|default(0, true)|int) / 100) }} 积分</span>
+{%- endmacro %}
+
+{% macro product_warranty_summary(product) -%}
+每采购 1 件发放 1 张卡密；每卡{% if product.max_redemptions is none %}不限成功兑换次数{% else %}最多成功兑换 {{ product.max_redemptions }} 次（含首次及换绑）{% endif %}；同时最多 {{ product.max_bindings }} 个账号；{{ '下单即锁定具体席位资源' if product.seat_allocation_mode == 'order' else '兑换成功时占用席位，开卡不锁位' }}；{% if product.warranty_start_mode == 'creation' %}采购开卡即计时 {{ product.warranty_duration_hours }} 小时，未兑换也计时，须在整卡到期前兑换{% else %}首次成功兑换起算 {{ product.warranty_duration_hours }} 小时，采购开卡后 {{ product.activation_window_hours }} 小时{% if product.activation_window_hours and product.activation_window_hours % 24 == 0 %}（{{ (product.activation_window_hours / 24)|int }} 天）{% endif %}内首次兑换{% endif %}；新增和换绑不延长到期时间；次数用完后已有账号可使用至到期；整卡到期或首次兑换超期后失效并自动清退。
+{%- endmacro %}
+
+{% macro status_badge(status, text='') -%}
+{% set normalized = status|default('pending', true)|lower %}
+<span class="agent-badge {% if normalized in ['active', 'approved', 'paid', 'completed', 'success', 'redeemed', 'expired_redeemed'] %}agent-badge-success{% elif normalized in ['pending', 'reviewing', 'processing', 'unpaid', 'buffering'] %}agent-badge-warning{% elif normalized in ['rejected', 'cancelled', 'failed', 'disabled', 'refunded', 'voided', 'expired_unredeemed'] %}agent-badge-danger{% else %}agent-badge-info{% endif %}">{{ text or status|default('待处理', true) }}</span>
+{%- endmacro %}
+
+{% macro pager(pagination, base_url) -%}
+{% set page = pagination.current_page|default(1, true) %}
+{% set pages = pagination.total_pages|default(1, true) %}
+{% set query_prefix = (pagination.query ~ '&') if pagination.query else '' %}
+<div class="agent-pagination">
+    <span class="agent-pagination-info">共 {{ pagination.total|default(0, true) }} 条记录 · 第 {{ page }} / {{ pages }} 页</span>
+    <div class="agent-pagination-links">
+        <a class="agent-page-link{% if page <= 1 %} disabled{% endif %}" href="{{ base_url }}?{{ query_prefix }}page={{ page - 1 if page > 1 else 1 }}" aria-label="上一页">‹</a>
+        {% for p in range([1, page - 2]|max, [pages, page + 2]|min + 1) %}
+        <a class="agent-page-link{% if p == page %} active{% endif %}" href="{{ base_url }}?{{ query_prefix }}page={{ p }}">{{ p }}</a>
+        {% endfor %}
+        <a class="agent-page-link{% if page >= pages %} disabled{% endif %}" href="{{ base_url }}?{{ query_prefix }}page={{ page + 1 if page < pages else pages }}" aria-label="下一页">›</a>
+    </div>
+</div>
+{%- endmacro %}

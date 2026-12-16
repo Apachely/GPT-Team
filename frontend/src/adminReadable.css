@@ -1,0 +1,122 @@
+.layout-header .readability-toggle { flex: none; min-height: 40px; border: 1px solid transparent; border-radius: 6px; }
+.layout-header .readability-toggle.is-active { color: var(--el-color-primary); background: var(--el-color-primary-light-9); border-color: var(--el-color-primary-light-5); }
+html.admin-readable {
+  font-size: 18px;
+  --el-font-size-extra-small: 16px; --el-font-size-small: 17px; --el-font-size-base: 18px;
+  --el-font-size-medium: 19px; --el-font-size-large: 22px; --el-font-size-extra-large: 26px;
+  --el-component-size-small: 40px; --el-component-size: 44px; --el-component-size-large: 48px;
+  --el-bg-color: #f3f5f1; --el-bg-color-page: #e8eeea; --el-bg-color-overlay: #f3f5f1;
+  --el-fill-color-blank: var(--el-bg-color);
+  --el-text-color-primary: #202a25; --el-text-color-regular: #34483e;
+  --el-text-color-secondary: #4e6056; --el-text-color-placeholder: #586a60;
+  --el-border-color: #9cafa2; --el-border-color-light: #c0cec4; --el-border-color-lighter: #ced9d0;
+  --el-fill-color: #d7e1da; --el-fill-color-light: #e6ece6; --el-fill-color-lighter: #edf1eb; --el-fill-color-extra-light: #eff3ed;
+  --el-color-primary: #1763a6; --el-color-primary-light-9: #e2ecf4; --el-color-primary-light-5: #8fbbda;
+  --el-color-success: #236b40; --el-color-warning: #885400; --el-color-danger: #a8302e;
+  --console-sidebar-bg: #e9efea; --console-sidebar-hover: #d8e3dc; --console-sidebar-active: #dce9f1;
+}
+html.dark.admin-readable {
+  --el-bg-color: #282d2a; --el-bg-color-page: #202522; --el-bg-color-overlay: #303733;
+  --el-text-color-primary: #edf2eb; --el-text-color-regular: #dce5dc;
+  --el-text-color-secondary: #b5c3b7; --el-text-color-placeholder: #adbaaf;
+  --el-border-color: #748478; --el-border-color-light: #54635a; --el-border-color-lighter: #404e45;
+  --el-fill-color: #414e46; --el-fill-color-light: #333d36; --el-fill-color-lighter: #2c352f; --el-fill-color-extra-light: #2a312d;
+  --el-color-primary: #81baf0; --el-color-primary-light-9: #293e4a; --el-color-primary-light-5: #486b86;
+  --el-color-success: #90d2a1; --el-color-warning: #e8c27a; --el-color-danger: #f49e98;
+  --console-sidebar-bg: #282f2a; --console-sidebar-hover: #39463d; --console-sidebar-active: #304755;
+}
+html.dark.admin-readable .el-button--primary:not(.is-plain):not(.is-link):not(.is-text) {
+  --el-button-bg-color: #235b84; --el-button-border-color: #5c89ae;
+  --el-button-hover-bg-color: #2e6c97; --el-button-active-bg-color: #1d4e73;
+}
+html.dark.admin-readable .el-radio-button { --el-radio-button-checked-bg-color: #235b84; --el-radio-button-checked-border-color: #5c89ae; }
+html.dark.admin-readable .el-segmented { --el-segmented-item-selected-bg-color: #235b84; }
+/* Component-local pixel sizes must not leave small islands of unreadable text. */
+html.admin-readable :is(p, span, label, small, time, dt, dd, li, th, td, button, input, textarea, a, strong, code, pre,
+  .el-select__placeholder, .el-dialog__body, .el-message-box__message, .el-table .cell, .el-breadcrumb__inner):not(.el-icon):not(.el-icon *) {
+  font-size: 18px !important;
+}
+html.admin-readable :is(p, dd, .el-table .cell, .el-alert__content, .el-message-box__message) { line-height: 1.65; }
+html.admin-readable :is(small, time, .el-input__count, .el-textarea__count, .el-form-item__error, .el-popper) { font-size: 16px !important; }
+html.admin-readable :is(h1, h2, h3, .el-dialog__title, .el-message-box__title, .el-drawer__title) { font-size: 24px !important; line-height: 1.5; }
+html.admin-readable :is(h1, h2, h3, .el-dialog__title) > span { font-size: inherit !important; }
+html.admin-readable .workspace-metric strong { font-size: 30px !important; line-height: 1.4; }
+html.admin-readable .el-icon { font-size: 21px; flex-shrink: 0; }
+html.admin-readable .layout-header { min-height: 76px; height: 76px; gap: 6px; padding-inline: 12px; }
+html.admin-readable .layout-header .el-breadcrumb { flex: 1; }
+html.admin-readable .layout-header .el-button { flex-shrink: 0; }
+html.admin-readable .layout-header .account-trigger > span > span { max-width: 130px; }
+html.admin-readable .koi-logo { min-height: 76px; height: 76px; padding-inline: 16px; }
+html.admin-readable .brand-copy small { font-size: 16px !important; }
+html.admin-readable .layout-menu-scroller :is(.el-menu-item, .el-sub-menu__title) { min-height: 54px; height: auto; line-height: 1.5; padding-block: 12px; }
+html.admin-readable .layout-menu-scroller .el-menu-item span { white-space: normal; overflow-wrap: anywhere; }
+html.admin-readable .console-menu-popper .el-menu-item { min-height: 50px; }
+html.admin-readable .el-button { min-height: 44px; height: auto; padding: 9px 14px; line-height: 1.35; }
+html.admin-readable .el-button > span { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+html.admin-readable .el-button.is-link { padding: 7px 3px; }
+html.admin-readable .layout-header :is(.menu-toggle, .theme-toggle, .header-refresh, .account-trigger) { min-width: 44px; padding-inline: 10px; }
+html.admin-readable .table-tools .el-button { width: 44px; height: 44px; padding: 0; }
+html.admin-readable :is(.el-input__wrapper, .el-select__wrapper) { min-height: 44px; }
+html.admin-readable .el-input__inner { height: 36px; line-height: 36px; }
+html.admin-readable .el-textarea__inner { line-height: 1.65; padding-block: 10px 25px; }
+html.admin-readable .el-form-item__label { height: auto; min-height: 32px; line-height: 1.5; }
+html.admin-readable .el-form-item__error { position: static; padding-top: 6px; }
+html.admin-readable :is(.el-checkbox, .el-radio) { height: auto; min-height: 44px; max-width: 100%; }
+html.admin-readable :is(.el-checkbox__inner, .el-radio__inner) { width: 20px; height: 20px; }
+html.admin-readable .el-checkbox__inner::after { left: 7px; top: 3px; }
+html.admin-readable :is(.el-checkbox__label, .el-radio__label) { white-space: normal; line-height: 1.5; }
+html.admin-readable .el-switch { --el-switch-height: 26px; --el-switch-width: 48px; min-height: 44px; }
+html.admin-readable .el-tag { height: auto; min-height: 30px; padding: 3px 8px; line-height: 1.5; }
+html.admin-readable .el-tag__content { white-space: normal; overflow-wrap: anywhere; }
+html.admin-readable .el-table :is(th, td).el-table__cell { height: 60px; padding-block: 10px; }
+html.admin-readable .el-table .cell { white-space: normal; word-break: normal; overflow-wrap: anywhere; overflow: visible; }
+html.admin-readable .row-actions { flex-wrap: wrap; gap: 4px 12px; white-space: normal; }
+html.admin-readable .el-pagination { --el-pagination-button-width: 44px; --el-pagination-button-height: 44px; flex-wrap: wrap; gap: 6px; }
+html.admin-readable .el-tabs { --el-tabs-header-height: 52px; }
+html.admin-readable .el-tabs__item { font-size: 18px; }
+html.admin-readable .el-select-dropdown__item { height: auto; min-height: 44px; line-height: 1.5; padding-block: 9px; white-space: normal; overflow-wrap: anywhere; }
+html.admin-readable .el-dropdown-menu__item { min-height: 44px; line-height: 1.5; }
+html.admin-readable .el-descriptions__cell { font-size: 18px !important; line-height: 1.65; }
+html.admin-readable .el-message-box { max-width: calc(100vw - 24px); }
+html.admin-readable .el-message-box__btns { flex-wrap: wrap; gap: 8px; }
+html.admin-readable .el-dialog__headerbtn { width: 44px; height: 44px; }
+html.admin-readable .filter-field { flex-wrap: wrap; }
+html.admin-readable .filter-field > span { white-space: normal; line-height: 1.5; }
+html.admin-readable .filter-field :is(.el-input, .el-select) { min-width: 155px; }
+html.admin-readable .settings-fields .el-form-item { flex-direction: column; align-items: stretch; }
+html.admin-readable .settings-fields .el-form-item__label { width: auto !important; padding-bottom: 8px; }
+html.admin-readable .settings-fields .settings-switch-field { flex-direction: row; gap: 12px; }
+html.admin-readable .settings-savebar { position: static; }
+html.admin-readable .summary-strip { gap: 12px; }
+html.admin-readable .workspace-metric .metric-label { line-height: 1.5; }
+html.admin-readable .support-columns { grid-template-columns: 320px minmax(0, 1fr); height: calc(100dvh - 204px); min-height: 560px; }
+html.admin-readable .conversation-header { flex-wrap: wrap; }
+html.admin-readable .conversation-heading { flex-basis: 200px; }
+html.admin-readable .ticket-row { padding: 18px 14px; }
+html.admin-readable .ticket-subject { white-space: normal; overflow-wrap: anywhere; }
+html.admin-readable .ticket-row-top { flex-wrap: wrap; }
+html.admin-readable .composer-actions > .el-select { width: 185px; }
+html.admin-readable .intake-facts > div { grid-template-columns: 80px minmax(0, 1fr); }
+html.admin-readable .draft-image > .el-button { min-height: 32px; width: 32px; height: 32px; padding: 0; }
+html.admin-readable :is(.release-facts, .release-config) { min-width: 0; }
+html.admin-readable :is(.layout-aside, .el-button, .fade-default-enter-active, .fade-default-leave-active) { animation: none; transition: none; }
+html.admin-readable :focus-visible { outline: 3px solid var(--el-color-primary); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  html.admin-readable .layout-header .el-breadcrumb__item:not(:last-child) { display: none; }
+  html.admin-readable .settings-fields, html.admin-readable .settings-advanced-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 799px) {
+  .layout-header:has(.readability-toggle) .el-breadcrumb { display: none; }
+  .layout-header .readability-toggle { padding-inline: 8px; }
+  html.admin-readable .layout-header { height: 64px; min-height: 64px; gap: 2px; padding-inline: 6px; }
+  html.admin-readable .layout-header .el-button { padding-inline: 8px; }
+  html.admin-readable .layout-header .readability-toggle span { font-size: 16px !important; }
+  html.admin-readable .main-content .workspace-overview { grid-template-columns: minmax(0, 1fr); }
+  html.admin-readable .settings-fields .settings-switch-field { flex-wrap: wrap; }
+  html.admin-readable .support-columns { grid-template-columns: minmax(0, 1fr); height: calc(100dvh - 220px); }
+  html.admin-readable .conversation-heading { flex-basis: calc(100% - 60px); }
+  html.admin-readable .el-descriptions__label { width: 110px; }
+}
+@media (max-width: 420px) {
+  .layout-header:has(.readability-toggle) .header-refresh { display: none; }
+}

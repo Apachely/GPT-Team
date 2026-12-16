@@ -1,0 +1,13 @@
+{
+  "version": "4.1.22",
+  "snapshot": "4.1.22-release-20260928",
+  "base_snapshot": "4.1.21-release-20260928",
+  "base_commit": "36a083bb016342d21ec9d11d700af25eeb4e3121",
+  "agent_ui": "vue",
+  "admin_ui": "vue",
+  "deployment": "stable-release-pending-production",
+  "manifest": "release-manifest.json",
+  "repository": "heimao666/team-manage-platform",
+  "runtime_version": "4.1.22",
+  "runtime_image": "team-manage-refresh:4.1.22"
+}

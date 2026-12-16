@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+{% set active_page = 'json_assets' %}
+{% block title %}账号库存 - 运营平台{% endblock %}
+{% block content %}
+<div class="team-dashboard-page">
+  <nav class="json-tabs" aria-label="账号中心导航" style="margin-bottom:16px;">
+    <a class="json-tab active" aria-current="page" href="/admin/json-assets/accounts"><i data-lucide="archive" aria-hidden="true"></i>账号库存</a>
+    <a class="json-tab" href="/admin/json-assets?section=assets"><i data-lucide="database" aria-hidden="true"></i>JSON 资产</a>
+    <a class="json-tab" href="/admin/json-assets/workspace-pools"><i data-lucide="layers" aria-hidden="true"></i>工作区池</a>
+  </nav>
+  <div class="agent-admin-header">
+    <div>
+      <h1>账号库存</h1>
+      <p class="agent-admin-secondary">注册成功的账号；可批量加入工作区、补接码、下载凭证、查看兑换记录。</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <select id="join-type" class="form-control" style="width:auto;">
+        <option value="standard">标准工作区</option>
+        <option value="premium">高级工作区</option>
+      </select>
+      <button type="button" class="btn btn-primary" id="join-btn" disabled>加入工作区</button>
+      <button type="button" class="btn btn-secondary" id="addphone-btn" disabled>补接码</button>
+      <button type="button" class="btn btn-secondary" id="download-btn" disabled>批量下载</button>
+      <button type="button" class="btn btn-danger" id="retry-btn" disabled>重试注册</button>
+    </div>
+  </div>
+
+  <div class="content-section workbench-panel">
+    <form class="agent-admin-filters" method="get" action="/admin/json-assets/accounts">
+      <div class="form-group">
+        <label>加入状态</label>
+        <select class="form-control" name="join_status">
+          <option value="">全部</option>
+          {% for v, l in [('none','未加入'),('joining','加入中'),('joined','已加入'),('switched','已切换'),('failed','失败')] %}
+          <option value="{{ v }}" {% if filters.join_status == v %}selected{% endif %}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>类型</label>
+        <select class="form-control" name="workspace_type">
+          <option value="">全部</option>
+          <option value="standard" {% if filters.workspace_type == 'standard' %}selected{% endif %}>标准</option>
+          <option value="premium" {% if filters.workspace_type == 'premium' %}selected{% endif %}>高级</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>出售状态</label>
+        <select class="form-control" name="sell_status">
+          <option value="">全部</option>
+          <option value="pending" {% if filters.sell_status == 'pending' %}selected{% endif %}>待出售</option>
+          <option value="sold" {% if filters.sell_status == 'sold' %}selected{% endif %}>已出库</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>邮箱</label>
+        <input class="form-control" name="q" value="{{ filters.q|default('', true) }}" placeholder="邮箱关键字">
+      </div>
+      <div class="agent-admin-filter-actions">
+        <button class="btn btn-primary">筛选</button>
+        <a class="btn btn-secondary" href="/admin/json-assets/accounts">重置</a>
+      </div>
+    </form>
+  </div>
+
+  <section class="content-section workbench-panel">
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="check-all"></th>
+            <th>邮箱</th>
+            <th>接码状态</th>
+            <th>加入状态</th>
+            <th>类型</th>
+            <th>工作区</th>
+            <th>出库状态</th>
+            <th>资产</th>
+            <th>入库时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in accounts %}
+          <tr>
+            <td><input type="checkbox" class="acc-check" value="{{ a.id }}"
+              data-has-asset="{{ 'yes' if a.asset_id else 'no' }}"
+              data-sell="{{ a.sell_status or 'pending' }}"></td>
+            <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ a.email }}">{{ a.email }}</td>
+            <td>
+              {% if a.sms_verified == 'done' %}<span class="status-badge status-active">已接码</span>
+              {% elif a.sms_verified == 'pending' %}<span class="status-badge status-pending">待接码</span>
+              {% else %}<span class="status-badge">已注册</span>{% endif %}
+            </td>
+            <td>
+              {% if a.join_status == 'switched' %}<span class="status-badge status-active">已加入</span>
+              {% elif a.join_status == 'joining' %}<span class="status-badge status-pending">加入中</span>
+              {% elif a.join_status == 'none' or not a.join_status %}<span class="status-badge">未加入</span>
+              {% else %}<span class="status-badge status-error">{{ a.join_status }}</span>{% endif %}
+            </td>
+            <td>{{ {'standard':'标准','premium':'高级'}.get(a.workspace_type, '—') }}</td>
+            <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ a.team_name or '' }}">{{ a.team_name or '—' }}</td>
+            <td>
+              {% if not a.asset_id %}
+                <span class="status-badge">未生成</span>
+              {% elif a.sell_status == 'sold' %}
+                <span class="status-badge status-active">已出库</span>
+              {% else %}
+                <span class="status-badge status-pending">待出库</span>
+              {% endif %}
+            </td>
+            <td>{{ a.asset_id or '—' }}</td>
+            <td style="white-space:nowrap;">{{ a.created_at[:10] if a.created_at else '' }}</td>
+            <td style="white-space:nowrap;">
+              {% if a.asset_id %}
+              <button type="button" class="btn btn-secondary" style="padding:2px 8px;font-size:0.82em;"
+                onclick="openDownload({{ a.id }}, '{{ a.email }}')">⬇ 下载</button>
+              <button type="button" class="btn btn-secondary" style="padding:2px 8px;font-size:0.82em;margin-left:4px;"
+                onclick="openHistory({{ a.id }}, '{{ a.email }}')">📋 记录</button>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="10"><div class="empty-state"><p>暂无账号记录。</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- 操作确认模态框 -->
+<div class="modal-overlay" id="acc-modal" role="dialog" aria-modal="true" aria-labelledby="acc-modal-title">
+  <div class="modal" style="background:var(--surface,#fff);border-left:1px solid var(--border,#e4e4e7);">
+    <div class="modal-header" style="padding:20px 24px 16px;border-bottom:1px solid var(--border,#e4e4e7);">
+      <h3 id="acc-modal-title" style="margin:0;font-size:16px;font-weight:600;"></h3>
+      <button class="btn btn-secondary" style="padding:4px 10px;" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px;" id="acc-modal-body"></div>
+    <div class="modal-footer" style="padding:12px 24px 20px;border-top:1px solid var(--border,#e4e4e7);gap:8px;">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" id="acc-modal-confirm">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 下载格式选择模态框 -->
+<div class="modal-overlay" id="dl-modal" role="dialog" aria-modal="true">
+  <div class="modal" style="background:var(--surface,#fff);border-left:1px solid var(--border,#e4e4e7);">
+    <div class="modal-header" style="padding:20px 24px 16px;border-bottom:1px solid var(--border,#e4e4e7);">
+      <h3 style="margin:0;font-size:16px;font-weight:600;">下载账号凭证</h3>
+      <button class="btn btn-secondary" style="padding:4px 10px;" onclick="closeDlModal()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px;">
+      <p style="margin:0 0 16px;color:var(--muted-text,#71717a);font-size:14px;" id="dl-desc"></p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border,#e4e4e7);border-radius:8px;cursor:pointer;">
+          <input type="radio" name="dl-fmt" value="cpa" checked style="margin-top:2px;">
+          <span><strong style="display:block;font-size:14px;">CPA 格式</strong>
+          <span style="font-size:13px;color:var(--muted-text,#71717a);">CLIProxyApi 标准（type, access_token, refresh_token, id_token…）</span></span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border,#e4e4e7);border-radius:8px;cursor:pointer;">
+          <input type="radio" name="dl-fmt" value="sub2api" style="margin-top:2px;">
+          <span><strong style="display:block;font-size:14px;">sub2api 格式</strong>
+          <span style="font-size:13px;color:var(--muted-text,#71717a);">合并所有选中账号到一个文件</span></span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid var(--border,#e4e4e7);border-radius:8px;cursor:pointer;">
+          <input type="radio" name="dl-fmt" value="raw" style="margin-top:2px;">
+          <span><strong style="display:block;font-size:14px;">原始格式</strong>
+          <span style="font-size:13px;color:var(--muted-text,#71717a);">系统内置完整 JSON，包含所有字段</span></span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer" style="padding:12px 24px 20px;border-top:1px solid var(--border,#e4e4e7);gap:8px;">
+      <button class="btn btn-secondary" onclick="closeDlModal()">取消</button>
+      <button class="btn btn-primary" id="dl-confirm">下载</button>
+    </div>
+  </div>
+</div>
+
+<!-- 兑换记录抽屉 -->
+<div class="modal-overlay" id="hist-modal" role="dialog" aria-modal="true">
+  <div class="modal modal-large" style="background:var(--surface,#fff);border-left:1px solid var(--border,#e4e4e7);">
+    <div class="modal-header" style="padding:20px 24px 16px;border-bottom:1px solid var(--border,#e4e4e7);">
+      <div>
+        <h3 style="margin:0;font-size:16px;font-weight:600;">兑换 / 交付记录</h3>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--muted-text,#71717a);" id="hist-email"></p>
+      </div>
+      <button class="btn btn-secondary" style="padding:4px 10px;" onclick="closeHist()">✕</button>
+    </div>
+    <div class="modal-body" style="padding:20px 24px;" id="hist-body">
+      <div style="color:var(--muted-text,#71717a);font-size:14px;">加载中…</div>
+    </div>
+    <div class="modal-footer" style="padding:12px 24px 20px;border-top:1px solid var(--border,#e4e4e7);">
+      <button class="btn btn-secondary" onclick="closeHist()">关闭</button>
+      <button class="btn btn-primary" id="hist-dl-btn" style="display:none;" onclick="histDownload()">⬇ 下载此账号凭证</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const boxes = () => Array.from(document.querySelectorAll('.acc-check:checked'));
+
+  function refreshBtns() {
+    const n = boxes().length;
+    const hasAsset = boxes().some(c => c.dataset.hasAsset === 'yes');
+    $('join-btn').disabled = n === 0;
+    $('addphone-btn').disabled = n === 0;
+    $('retry-btn').disabled = n === 0;
+    $('download-btn').disabled = !hasAsset;
+  }
+
+  $('check-all').addEventListener('change', e => {
+    document.querySelectorAll('.acc-check').forEach(c => c.checked = e.target.checked);
+    refreshBtns();
+  });
+  document.querySelectorAll('.acc-check').forEach(c => c.addEventListener('change', refreshBtns));
+
+  // ── generic confirm modal ──────────────────────────────────────
+  function showModal(title, bodyHtml, onConfirm, confirmLabel = '确认', danger = false) {
+    $('acc-modal-title').textContent = title;
+    $('acc-modal-body').innerHTML = bodyHtml;
+    const btn = $('acc-modal-confirm');
+    btn.textContent = confirmLabel;
+    btn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+    btn.onclick = () => { closeModal(); onConfirm(); };
+    $('acc-modal').classList.add('show');
+    document.body.classList.add('modal-open');
+  }
+  window.closeModal = () => { $('acc-modal').classList.remove('show'); document.body.classList.remove('modal-open'); };
+  $('acc-modal').addEventListener('click', e => { if (e.target === $('acc-modal')) closeModal(); });
+
+  // ── shared fetch-action helper ─────────────────────────────────
+  async function runAction(url, body, btn, loadingText, successFn) {
+    const orig = btn.textContent; btn.disabled = true; btn.textContent = loadingText;
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (res.ok && data.success !== false) { successFn(data); }
+      else { showModal('操作失败', `<p style="color:var(--danger,#ef4444);margin:0">${data.detail || data.error || JSON.stringify(data)}</p>`, () => {}, '关闭'); }
+    } catch (e) { showModal('请求出错', `<p style="color:var(--danger,#ef4444);margin:0">${e.message}</p>`, () => {}, '关闭'); }
+    finally { btn.disabled = false; btn.textContent = orig; }
+  }
+
+  // ── join ───────────────────────────────────────────────────────
+  $('join-btn').addEventListener('click', () => {
+    const ids = boxes().map(c => +c.value);
+    const type = $('join-type').value;
+    showModal('加入工作区',
+      `<p style="margin:0">确认将 <strong>${ids.length}</strong> 个账号加入<strong>${type === 'premium' ? '高级' : '标准'}</strong>工作区？</p>`,
+      async () => { await runAction('/admin/json-assets/accounts/join', { account_ids: ids, workspace_type: type }, $('join-btn'), '加入中…',
+        d => showModal('完成', `<p style="margin:0">成功 ${d.success ?? ''}，失败 ${d.failed ?? ''}</p>`, () => location.reload(), '刷新')); }, '确认');
+  });
+
+  // ── add phone ──────────────────────────────────────────────────
+  $('addphone-btn').addEventListener('click', () => {
+    const ids = boxes().map(c => +c.value);
+    showModal('补接码', `<p style="margin:0">确认对 <strong>${ids.length}</strong> 个账号补接码？</p>`,
+      async () => { await runAction('/admin/json-assets/accounts/add-phone', { account_ids: ids }, $('addphone-btn'), '处理中…',
+        d => showModal('完成', `<p style="margin:0">成功 ${d.success ?? ''}，失败 ${d.failed ?? ''}</p>`, () => location.reload(), '刷新')); }, '确认');
+  });
+
+  // ── retry ──────────────────────────────────────────────────────
+  $('retry-btn').addEventListener('click', () => {
+    const ids = boxes().map(c => +c.value);
+    showModal('重试注册', `<p style="margin:0">将 <strong>${ids.length}</strong> 个失败任务重置为可重试状态。</p>`,
+      async () => { await runAction('/admin/json-assets/jobs/bulk', { ids, action: 'retry' }, $('retry-btn'), '重置中…',
+        () => showModal('已重置', `<p style="margin:0">已重置 ${ids.length} 个任务。</p>`, () => location.reload(), '刷新')); }, '确认重试', true);
+  });
+
+  // ── download modal ─────────────────────────────────────────────
+  let _dlId = null;
+  window.openDownload = (id, email) => {
+    _dlId = id;
+    $('dl-desc').textContent = `账号：${email}`;
+    document.querySelector('input[name="dl-fmt"][value="cpa"]').checked = true;
+    $('dl-modal').classList.add('show');
+    document.body.classList.add('modal-open');
+  };
+  window.closeDlModal = () => { $('dl-modal').classList.remove('show'); document.body.classList.remove('modal-open'); _dlId = null; };
+  $('dl-modal').addEventListener('click', e => { if (e.target === $('dl-modal')) closeDlModal(); });
+
+  $('download-btn').addEventListener('click', () => {
+    _dlId = null;
+    const cnt = boxes().filter(c => c.dataset.hasAsset === 'yes').length;
+    $('dl-desc').textContent = `已选 ${cnt} 个有资产账号`;
+    document.querySelector('input[name="dl-fmt"][value="sub2api"]').checked = true;
+    $('dl-modal').classList.add('show');
+    document.body.classList.add('modal-open');
+  });
+
+  $('dl-confirm').addEventListener('click', async () => {
+    const fmt = document.querySelector('input[name="dl-fmt"]:checked').value;
+    closeDlModal();
+    if (_dlId) {
+      if (fmt === 'sub2api') { await fetchDownload('/admin/json-assets/accounts/export/sub2api', { account_ids: [_dlId] }); return; }
+      window.location.href = `/admin/json-assets/accounts/${_dlId}/asset-download?format=${fmt}`;
+    } else {
+      const ids = boxes().filter(c => c.dataset.hasAsset === 'yes').map(c => +c.value);
+      if (fmt === 'sub2api') { await fetchDownload('/admin/json-assets/accounts/export/sub2api', { account_ids: ids }); return; }
+      for (const id of ids) { window.open(`/admin/json-assets/accounts/${id}/asset-download?format=${fmt}`, '_blank'); await new Promise(r => setTimeout(r, 300)); }
+    }
+  });
+
+  async function fetchDownload(url, body) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); showModal('下载失败', `<p style="color:var(--danger,#ef4444);margin:0">${d.detail || '请求失败'}</p>`, () => {}, '关闭'); return; }
+    const blob = await res.blob();
+    const cd = res.headers.get('content-disposition') || '';
+    const fname = (cd.match(/filename=([^\s;]+)/) || [])[1] || 'export.json';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+
+  // ── delivery history drawer ────────────────────────────────────
+  let _histId = null;
+  window.openHistory = async (id, email) => {
+    _histId = id;
+    $('hist-email').textContent = email;
+    $('hist-body').innerHTML = '<div style="color:var(--muted-text,#71717a);font-size:14px;padding:8px 0">加载中…</div>';
+    $('hist-dl-btn').style.display = 'none';
+    $('hist-modal').classList.add('show');
+    document.body.classList.add('modal-open');
+    try {
+      const res = await fetch(`/admin/json-assets/accounts/${id}/delivery-history`);
+      const data = await res.json();
+      renderHistory(data);
+    } catch (e) {
+      $('hist-body').innerHTML = `<p style="color:var(--danger,#ef4444)">加载失败: ${e.message}</p>`;
+    }
+  };
+
+  function renderHistory(data) {
+    const body = $('hist-body');
+    const deliveries = data.deliveries || [];
+
+    let assetHtml = `<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding:12px;background:var(--surface-raised,#f9f9fb);border-radius:8px;border:1px solid var(--border,#e4e4e7);">
+      <div><span style="font-size:12px;color:var(--muted-text,#71717a)">资产状态</span><br><strong style="font-size:14px">${data.asset_status || '—'}</strong></div>
+      <div><span style="font-size:12px;color:var(--muted-text,#71717a)">出库时间</span><br><strong style="font-size:14px">${data.delivered_at ? data.delivered_at.replace('T',' ').slice(0,19) : '未出库'}</strong></div>
+      <div><span style="font-size:12px;color:var(--muted-text,#71717a)">出售状态</span><br><strong style="font-size:14px">${data.sell_status === 'sold' ? '✅ 已出库' : '⏳ 待出库'}</strong></div>
+    </div>`;
+
+    if (data.asset_id) {
+      $('hist-dl-btn').style.display = '';
+    }
+
+    if (!deliveries.length) {
+      body.innerHTML = assetHtml + '<p style="color:var(--muted-text,#71717a);font-size:14px;margin:0">暂无交付记录。账号加入工作区并被用户兑换后，记录会显示在这里。</p>';
+      return;
+    }
+
+    let rows = '';
+    for (const d of deliveries) {
+      const statusLabel = { pending: '待交付', delivered: '✅ 已交付', revoked: '❌ 已撤销', replaced: '🔄 已替换' }[d.status] || d.status;
+      const deliveredAt = d.delivered_at ? d.delivered_at.replace('T',' ').slice(0,19) : '—';
+      const redeemedAt = d.redeemed_at ? d.redeemed_at.replace('T',' ').slice(0,19) : '—';
+      rows += `<tr>
+        <td style="font-size:13px;padding:8px 12px">${statusLabel}</td>
+        <td style="font-size:13px;padding:8px 12px;color:var(--muted-text,#71717a)">${(d.redemption_code && d.redemption_code.code) ? d.redemption_code.code : '—'}</td>
+        <td style="font-size:13px;padding:8px 12px">${d.redeemed_by_email || '—'}</td>
+        <td style="font-size:13px;padding:8px 12px;white-space:nowrap">${redeemedAt}</td>
+        <td style="font-size:13px;padding:8px 12px;white-space:nowrap">${deliveredAt}</td>
+        <td style="font-size:13px;padding:8px 12px;color:var(--muted-text,#71717a)">${d.issued_ip || '—'}</td>
+        <td style="font-size:13px;padding:8px 12px;color:var(--muted-text,#71717a)">${d.revoke_reason || '—'}</td>
+      </tr>`;
+    }
+
+    body.innerHTML = assetHtml + `<div class="table-container"><table class="data-table">
+      <thead><tr>
+        <th style="font-size:12px">状态</th>
+        <th style="font-size:12px">兑换码</th>
+        <th style="font-size:12px">兑换者</th>
+        <th style="font-size:12px">兑换时间</th>
+        <th style="font-size:12px">交付时间</th>
+        <th style="font-size:12px">IP</th>
+        <th style="font-size:12px">备注</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+  }
+
+  window.histDownload = () => {
+    if (!_histId) return;
+    window.open(`/admin/json-assets/accounts/${_histId}/asset-download?format=cpa`, '_blank');
+  };
+
+  window.closeHist = () => { $('hist-modal').classList.remove('show'); document.body.classList.remove('modal-open'); _histId = null; };
+  $('hist-modal').addEventListener('click', e => { if (e.target === $('hist-modal')) closeHist(); });
+
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% macro navigation(active, summary) -%}
+<nav class="agent-nav" aria-label="客户业务">
+{% for key, label, icon, href, pages in [
+    ('products','商品采购','package','/agent/products',['products','dashboard']),
+    ('orders','订单与卡密','receipt-text','/agent/orders',['orders','order_detail']),
+    ('funds','我的资金','wallet','/agent/ledger',['ledger','recharge']),
+    ('support','售后','life-buoy','/agent/support',['support'])
+] %}
+<a href="{{ href }}" class="agent-nav-link{% if active in pages %} active{% endif %}"{% if active in pages %} aria-current="page"{% endif %}><span class="agent-nav-mark"><i data-lucide="{{ icon }}" aria-hidden="true"></i></span>{{ label }}</a>
+{% endfor %}
+<a href="/agent/invites" class="agent-nav-link{% if active == 'invites' %} active{% endif %}"{% if active == 'invites' %} aria-current="page"{% endif %}><span class="agent-nav-mark"><i data-lucide="ticket" aria-hidden="true"></i></span>邀请用户</a>
+{% set can_distribute = summary.distribution_authorized|default(summary.can_distribute|default(summary.distribution_enabled|default(false, true), true), true) %}
+{% if can_distribute %}
+<a href="/agent/network" class="agent-nav-link{% if active in ['network','pricing'] %} active{% endif %}"><span class="agent-nav-mark"><i data-lucide="network" aria-hidden="true"></i></span>客户关系</a>
+{% endif %}
+</nav>
+<div class="workspace-personal-links"><a href="/agent/profile">账号资料</a></div>
+{%- endmacro %}
+
+{% macro tabs(active) -%}
+{% if active in ['network','pricing'] %}
+<nav class="workspace-subtabs" aria-label="客户关系">
+{% for key,label in [('network','直属客户'),('pricing','客户定价')] %}<a href="/agent/{{ key }}" class="{{ 'active' if active == key else '' }}">{{ label }}</a>{% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}

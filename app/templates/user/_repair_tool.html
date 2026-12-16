@@ -1,0 +1,48 @@
+<div id="cardRepair" class="card-repair">
+  <div class="info-box repair-policy-notice">
+    <i data-lucide="info" class="info-icon"></i>
+    <p>仅处理本订单已交付的 JSON 账号。核对卡密及账号并确认后，刷新原账号凭据；不更换账号、不延长有效期。核对、刷新及下载均记录时间、IP 和操作结果。</p>
+  </div>
+  <form id="repairCodeForm" class="stack-form">
+    <div class="form-group">
+      <label for="repairCode">兑换卡密 <span class="required-star">*</span></label>
+      <div class="field-wrap"><i data-lucide="key-round" class="field-icon"></i><input type="text" id="repairCode" name="code" required maxlength="128" placeholder="请输入原订单的完整卡密" class="form-input" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <div class="form-group">
+      <label for="repairDownloadToken">原下载凭据（可选）</label>
+      <div class="field-wrap"><i data-lucide="lock-keyhole" class="field-icon"></i><input type="password" id="repairDownloadToken" name="download_token" maxlength="4096" placeholder="原下载链接或令牌" class="form-input" autocomplete="off" spellcheck="false"></div>
+    </div>
+    {% if turnstile_enabled and turnstile_site_key %}
+    <div class="turnstile-field" aria-label="人机验证"><div id="repairTurnstile" class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-size="flexible"></div></div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary" id="repairVerifyButton"><i data-lucide="shield-check"></i><span>核对订单</span></button>
+  </form>
+  <p id="repairAlert" class="card-repair-alert" role="alert" hidden></p>
+  <dialog id="repairOrder" class="customer-confirmation card-repair-dialog" aria-label="订单核对结果" hidden>
+    <div class="card-repair-heading"><strong>订单核对通过</strong><span id="repairOrderBadge">已交付</span></div>
+    <p id="repairDialogAlert" class="card-repair-alert" role="alert" hidden></p>
+    <dl id="repairOrderDetails" class="card-repair-details"></dl>
+    <div id="repairTask" class="card-repair-task" hidden>
+      <div class="card-repair-task-heading"><strong id="repairTaskStatus">等待提交</strong><span id="repairConnection" role="status"></span></div>
+      <p id="repairTaskMessage"></p>
+      <div class="repair-progress" aria-hidden="false">
+        <div class="repair-progress-meta"><span id="repairPercent" aria-live="polite">0%</span><span id="repairElapsed" role="timer">已耗时 00:00</span></div>
+        <progress id="repairProgressBar" max="1" aria-label="修复执行进度"></progress>
+      </div>
+      <ol class="repair-progress-steps" aria-label="修复步骤">
+        <li class="is-done">核对订单</li>
+        <li id="repairStepLogin">重新登录</li>
+        <li id="repairStepRefresh">刷新凭据</li>
+        <li id="repairStepReady">下载 JSON</li>
+      </ol>
+    </div>
+    <div class="card-repair-actions">
+      <button type="button" class="btn btn-primary" id="repairConfirmButton"><i data-lucide="refresh-cw"></i><span>确认账号并刷新 JSON</span></button>
+      <button type="button" class="btn btn-secondary" id="repairStopButton" hidden><i data-lucide="octagon-x"></i> 停止修复</button>
+      <a id="repairDownloadLink" class="btn btn-primary" rel="noreferrer" hidden><i data-lucide="download"></i> 下载 JSON</a>
+      <button type="button" class="btn btn-secondary" id="repairReconnect" hidden><i data-lucide="refresh-cw"></i> 重新连接</button>
+      <button type="button" class="btn btn-secondary" id="repairChangeCode"><i data-lucide="arrow-left"></i> 核对其他卡密</button>
+    </div>
+  </dialog>
+</div>
+<script type="module" src="/static/js/credential-repair.js?v={{ app_version|default("dev", true) }}"></script>

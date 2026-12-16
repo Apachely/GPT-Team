@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+{% from "admin/_workspace_nav.html" import sidebar as workspace_sidebar, tabs as workspace_tabs %}
+{% set admin_path = request.url.path.rstrip('/') %}
+{% set workspace_area = 'workspaces' %}
+{% if admin_path == '/admin/json-assets' %}
+    {% set workspace_area = 'mailboxes' if request.query_params.get('section') == 'mailbox_pool' else 'accounts' %}
+{% elif admin_path in ['/admin/card-products', '/admin/codes'] %}
+    {% set workspace_area = 'catalog' %}
+{% elif admin_path in ['/admin/records', '/admin/deliveries', '/admin/support'] or admin_path.startswith('/admin/agent-orders') %}
+    {% set workspace_area = 'transactions' %}
+{% elif admin_path.startswith('/admin/agents') or admin_path in ['/admin/agent-levels', '/admin/agent-pricing', '/admin/wallet-ledger', '/admin/recharge-cards'] %}
+    {% set workspace_area = 'agents' %}
+{% elif admin_path.startswith('/admin/settings') or admin_path in ['/admin/announcement', '/admin/operation-logs', '/admin/smtp', '/admin/api-keys', '/admin/agent-invites', '/admin/agent-invite-codes'] %}
+    {% set workspace_area = 'settings' %}
+{% endif %}
+{% set workspace_label = {'workspaces':'工作区','mailboxes':'邮箱池','accounts':'账号中心','catalog':'商品与卡密','transactions':'交易管理','agents':'会员运营','settings':'系统设置'}[workspace_area] %}
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" id="adminThemeColor" content="#f4f4f5">
+    <meta name="color-scheme" content="light">
+    <title>{% block title %}运营平台{% endblock %}</title>
+    <script>window.__ASSET_VERSION__ = {{ app_version|default('dev', true)|tojson }};</script>
+    <link rel="icon" type="image/png" href="/static/brand/black-cat-logo.png">
+    <script>
+        // 后台固定使用浅色主题，同时清理旧版本遗留的本地深色偏好。
+        document.documentElement.classList.remove('dark');
+        try { localStorage.removeItem('ui_theme'); } catch (e) {}
+    </script>
+    <style>
+        /* 外部样式加载前先给定背景，避免刷新瞬间黑屏/白屏闪烁。 */
+        html, body { min-height: 100%; background: #f4f4f5; }
+    </style>
+    {% block extra_css %}{% endblock %}
+    <link rel="stylesheet" href="/static/css/sidebar-fixed.css?v={{ app_version|default('dev', true) }}">
+    <link rel="stylesheet" href="/static/css/admin-motion.css?v={{ app_version|default('dev', true) }}">
+    {% if not user %}
+    <style>@view-transition { navigation: none; }</style>
+    {% endif %}
+    {% if user %}<link rel="stylesheet" href="/static/css/workspace.css?v={{ app_version|default('dev', true) }}">{% endif %}
+    <script src="/static/js/csrf.js?v={{ app_version|default('dev', true) }}"></script>
+    {% if user %}
+    <!-- 后台图标库；登录页不加载任何外链动态素材。 -->
+    <script src="/static/js/vendor/lucide.min.js?v=1.41.0" defer></script>
+    <script src="/static/js/admin-motion.js?v={{ app_version|default('dev', true) }}" defer></script>
+    <script src="/static/js/workspace.js?v={{ app_version|default('dev', true) }}" defer></script>
+    {% endif %}
+</head>
+
+<body class="admin-theme{% if user %} workspace-ui{% else %} auth-page{% endif %}" data-workspace-area="{{ workspace_area }}">
+    {% if user %}
+    {% set system_active = active_page == 'settings' %}
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-left">
+                <button class="mobile-menu-toggle" onclick="toggleSidebar()" aria-label="打开导航菜单">
+                    <i data-lucide="menu"></i>
+                </button>
+                <div class="topbar-context">
+                    <div class="topbar-breadcrumb">
+                        <span>运营后台</span>
+                        <span class="topbar-separator">/</span>
+                        <strong>{{ workspace_label }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="navbar-menu">
+                <div class="navbar-avatar-wrap" id="navbarAvatarWrap">
+                    <button type="button" class="navbar-avatar-btn" id="navbarAvatarBtn" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false">
+                        <img id="navbarAvatarImg" alt="" {% if not admin_profile.avatar %}hidden{% endif %} src="{{ admin_profile.avatar or '' }}">
+                        <span id="navbarAvatarFallback" class="navbar-avatar-fallback" {% if admin_profile.avatar %}hidden{% endif %}>{{ ((admin_profile.nickname or '管')[:1]) }}</span>
+                    </button>
+                    <div class="navbar-avatar-menu" id="navbarAvatarMenu" hidden>
+                        <div class="navbar-avatar-menu-head">
+                            <div class="navbar-avatar-menu-name" id="navbarAvatarName">{{ admin_profile.nickname or '管理员' }}</div>
+                            <div class="navbar-avatar-menu-role">运营后台</div>
+                        </div>
+                        <button type="button" class="navbar-avatar-menu-item" onclick="openProfileModal()">
+                            <i data-lucide="user-cog"></i>
+                            <span>个人资料</span>
+                        </button>
+                        <button type="button" class="navbar-avatar-menu-item navbar-avatar-menu-item-danger" onclick="logout(this)">
+                            <i data-lucide="log-out"></i>
+                            <span>退出登录</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="main-container">
+        <aside class="sidebar" id="adminSidebar" aria-label="主导航">
+            <div class="sidebar-mobile-head">
+                <div class="sidebar-mobile-title">导航</div>
+                <button class="mobile-menu-toggle" onclick="toggleSidebar()" aria-label="关闭导航菜单">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="sidebar-brand">
+                <span class="sidebar-brand-logo">{% if site_logo %}<img src="{{ site_logo }}" alt="系统 Logo" class="sidebar-brand-logo-img">{% else %}<img src="/static/brand/black-cat-logo.png" alt="系统 Logo" class="sidebar-brand-logo-img">{% endif %}</span>
+                <div>
+                    <div class="sidebar-brand-title">{{ site_name or '运营平台' }}</div>
+                </div>
+            </div>
+            {{ workspace_sidebar(workspace_area) }}
+        </aside>
+
+        <main class="main-content" data-fast-nav-root>
+            {{ workspace_tabs(workspace_area, admin_path) }}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+    <!-- 未登录时的内容 -->
+    <div class="auth-container">
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- 页脚 -->
+    <footer class="footer"{% if user %} hidden{% endif %}>
+        <p>v{{ app_version }}</p>
+    </footer>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('adminSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (sidebar) sidebar.classList.toggle('open');
+            if (overlay) overlay.classList.toggle('show');
+        }
+
+        // 设置页分组切换（由设置页模板内的页签触发）
+        function activateSettingsGroup(groupId) {
+            const groups = document.querySelectorAll('.settings-subnav-group');
+            if (!groups.length) return;
+            const tabs = document.querySelectorAll('.settings-tab');
+            tabs.forEach(t => t.classList.toggle('active', t.dataset.settingsGroup === groupId));
+
+            let firstLink = null;
+            groups.forEach(g => {
+                const show = g.dataset.group === groupId;
+                g.style.display = show ? '' : 'none';
+                if (show && !firstLink) {
+                    firstLink = g.querySelector('.settings-nav-link');
+                }
+            });
+            if (firstLink) firstLink.click();
+        }
+    </script>
+
+    {% if user %}
+    <!-- 个人资料 模态框 -->
+    <div id="profileModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>
+                    <i data-lucide="user-cog" style="width: 18px; height: 18px;"></i>
+                    个人资料
+                </h3>
+                <button class="modal-close" onclick="hideModal('profileModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="profile-avatar-row">
+                    <div class="profile-avatar-preview-wrap">
+                        <img id="profileAvatarPreview" alt="" hidden>
+                        <span id="profileAvatarFallback" class="profile-avatar-fallback">A</span>
+                    </div>
+                    <div class="profile-avatar-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" id="profileAvatarPickBtn">
+                            <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+                            <span>选择图片</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="profileAvatarClearBtn">
+                            <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i>
+                            <span>清除头像</span>
+                        </button>
+                        <input type="file" id="profileAvatarInput" accept="image/*" hidden>
+                        <p class="profile-hint">图片会自动裁剪为正方形并压缩，建议小于 1MB</p>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 18px;">
+                    <label for="profileNickname">昵称</label>
+                    <input type="text" id="profileNickname" class="form-control" maxlength="32" placeholder="管理员">
+                    <p class="profile-hint" style="margin-top: 6px;">留空将默认显示「管理员」</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideModal('profileModal')">取消</button>
+                <button type="button" class="btn btn-primary" id="profileSaveBtn">保存</button>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
+
+        <!-- 导入 Team 模态框 -->
+    <div id="importTeamModal" class="modal-overlay team-drawer team-drawer-import" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTeamModalTitle" tabindex="-1">
+            <div class="modal-header">
+                <h3 id="importTeamModalTitle">导入 Team</h3>
+                <button type="button" class="modal-close" aria-label="关闭导入 Team" onclick="hideModal('importTeamModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-tabs">
+                    <button type="button" class="modal-tab-btn active" data-tab="singleImport" aria-selected="true"
+                        onclick="switchModalTab('importTeamModal', 'singleImport')">单个导入</button>
+                    <button type="button" class="modal-tab-btn" data-tab="batchImport" aria-selected="false"
+                        onclick="switchModalTab('importTeamModal', 'batchImport')">批量导入</button>
+                </div>
+
+                <div id="singleImport" class="import-panel">
+                    <form id="singleImportForm" onsubmit="handleSingleImport(event)">
+                        <div id="oauthQuickSection" class="import-mode-card oauth-quick-card">
+                            <div class="oauth-quick-head">
+                                <label>一键获取 Token</label>
+                                <p class="oauth-quick-subtitle">三步完成：获取授权链接 → 粘贴回调 → 自动填充。</p>
+                            </div>
+
+                            <div class="oauth-quick-action-row">
+                                <button type="button" id="btnOneClickToken" class="btn btn-primary oauth-main-btn">获取授权链接</button>
+                            </div>
+
+                            <div class="oauth-quick-fields">
+                                <input type="text" id="oauthAuthorizeUrlOutput" class="form-control" placeholder="授权链接会自动复制，这里仅作备份显示" readonly>
+                                <textarea id="oauthCallbackInput" class="form-control" rows="3" placeholder="登录后粘贴完整回调 URL"></textarea>
+                            </div>
+
+                            <div class="oauth-quick-btn-row">
+                                <button type="button" id="btnParseOAuthCallback" class="btn btn-primary">解析并自动填充</button>
+                            </div>
+
+                            <div class="import-mode-toggle-wrap">
+                                <button type="button" id="switchToManualFill" class="import-mode-toggle-btn">已有 Token？直接填写</button>
+                            </div>
+                        </div>
+
+                        <div id="manualTokenSection" class="import-mode-card" style="display: none;">
+                            <div class="alert alert-info">支持仅使用 Refresh Token 导入。AT、RT、Session Token 至少填写一项；使用 RT 时系统会先刷新得到最新 AT。</div>
+                            <div class="form-group">
+                                <label>Access Token (AT)</label>
+                                <input type="text" name="accessToken" class="form-control"
+                                    placeholder="eyJhbGciOiJSUzI1Ni...">
+                                <small class="form-text">可选；没有 AT 时可仅填写 RT 或 Session Token。</small>
+                            </div>
+                            <div class="form-group">
+                                <label>ID Token</label>
+                                <input type="text" name="idToken" class="form-control" placeholder="eyJhbGciOiJSUzI1Ni...">
+                                <small class="form-text">建议填写，一键获取 Token 时会自动带上，用于本地导出 Codex 认证 JSON</small>
+                            </div>
+                            <div class="form-group">
+                                <label>Refresh Token (RT)</label>
+                                <input type="text" name="refreshToken" class="form-control" placeholder="rt.1....">
+                                <small class="form-text">推荐填写；导入时可用 RT 获取 AT，后续 AT 失效也会优先用 RT 自动刷新。</small>
+                            </div>
+                            <div class="form-group">
+                                <label>Session Token</label>
+                                <input type="text" name="sessionToken" class="form-control" placeholder="eyJ...">
+                                <small class="form-text">可选，作为备选刷新方式</small>
+                            </div>
+                            <div class="form-group">
+                                <label>Client ID</label>
+                                <input type="text" name="clientId" class="form-control" value="app_EMoamEEZ73f0CkXaXp7hrann" placeholder="Client ID">
+                                <small class="form-text">RT 对应其他 OAuth 客户端时请修改；留空会使用系统默认值。</small>
+                            </div>
+                            <div class="form-group">
+                                <label>邮箱</label>
+                                <input type="email" name="email" class="form-control" placeholder="admin@example.com">
+                                <small class="form-text">可选，如果不填写将从 Token 中自动提取</small>
+                            </div>
+                            <div class="form-group">
+                                <label>Account ID</label>
+                                <input type="text" name="accountId" class="form-control"
+                                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+                                <small class="form-text">可选，如果不填写将从 API 自动获取</small>
+                            </div>
+                            <div class="import-mode-toggle-wrap">
+                                <button type="button" id="switchToQuickToken" class="import-mode-toggle-btn">返回一键获取 Token</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="batchImport" class="import-panel" style="display: none;">
+                    <form id="batchImportForm" onsubmit="handleBatchImport(event)">
+                        <div class="json-import-box" id="jsonImportBox">
+                            <input type="file" id="jsonImportFile" accept=".json,application/json" multiple style="display: none;">
+                            <div class="json-import-box-title">JSON 文件导入</div>
+                            <button type="button" id="chooseJsonFileBtn" class="btn btn-primary">选择 JSON 文件</button>
+                            <div class="json-import-file-hint" id="jsonImportFileName">可多选；支持单对象、对象数组，或 {"teams": [...]} 格式。已存在相同空间 ID 时会自动覆盖凭据和账号信息，并保留席位锁定。</div>
+                        </div>
+                        <div class="batch-token-input-box">
+                            <label for="batchAccessTokens" class="batch-token-input-title">或直接粘贴 AT / RT</label>
+                            <textarea id="batchAccessTokens" name="batchContent" class="form-control batch-token-textarea" rows="8" placeholder="每行粘贴一个 Access Token 或 Refresh Token，系统会自动解析并覆盖同一工作区
+
+eyJ...
+rt.1....
+eyJ..."></textarea>
+                            <small class="form-text">支持当前 rt.1.xxx 和旧 rt-/rt_ 格式；同一 account_id 会覆盖更新凭证，不删除业务数据。</small>
+                        </div>
+                        <div id="batchProgressContainer" style="display: none; margin-bottom: 1.5rem;">
+                            <div class="progress-info"
+                                style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.875rem;">
+                                <span id="batchProgressStage">正在准备...</span>
+                                <span id="batchProgressPercent">0%</span>
+                            </div>
+                            <div class="progress-bar-bg"
+                                style="width: 100%; height: 8px; background: var(--bg-muted); border-radius: 4px; overflow: hidden;">
+                                <div id="batchProgressBar"
+                                    style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.3s ease;">
+                                </div>
+                            </div>
+                            <div id="batchProgressStats"
+                                style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-dim); display: flex; gap: 1rem;">
+                                <span>成功: <span id="batchSuccessCount" class="text-success">0</span></span>
+                                <span>新增: <span id="batchImportedCount" class="text-success">0</span></span>
+                                <span>覆盖更新: <span id="batchOverwrittenCount" class="text-info">0</span></span>
+                                <span>重复跳过: <span id="batchDuplicateCount" class="text-warning">0</span></span>
+                                <span>失败: <span id="batchFailedCount" class="text-danger">0</span></span>
+                            </div>
+                        </div>
+                        <div id="batchResultsContainer" style="display: none; margin-bottom: 1rem;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                                <h4 style="margin: 0;">导入详情</h4>
+                                <small id="batchFinalSummary" class="text-muted"></small>
+                            </div>
+                            <div id="batchResults"></div>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideModal('importTeamModal')">关闭</button>
+                <button type="submit" id="importSingleSubmitBtn" class="btn btn-primary" form="singleImportForm">导入 Team</button>
+                <button type="submit" id="importBatchSubmitBtn" class="btn btn-primary" form="batchImportForm" hidden>批量导入</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 生成兑换码 模态框 -->
+    <div id="generateCodeModal" class="modal-overlay" aria-hidden="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>生成兑换码</h3>
+                <button class="modal-close" onclick="hideModal('generateCodeModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-tabs">
+                    <button class="modal-tab-btn active"
+                        onclick="switchModalTab('generateCodeModal', 'singleGenerate')">单个生成</button>
+                    <button class="modal-tab-btn"
+                        onclick="switchModalTab('generateCodeModal', 'batchGenerate')">批量生成</button>
+                </div>
+
+                <div id="singleGenerate" class="card-body">
+                    <form id="singleGenerateForm" onsubmit="generateSingle(event)">
+                        <div class="form-group">
+                            <label>自定义兑换码 (可选)</label>
+                            <input type="text" name="customCode" class="form-control" placeholder="留空则自动生成"
+                                maxlength="32">
+                        </div>
+                        <div class="form-group">
+                            <label>兑换席位类型</label>
+                            <select name="seatType" class="form-control">
+                                <option value="standard" selected>标准席位</option>
+                                <option value="premium">高级席位</option>
+                            </select>
+                            <small class="form-text">创建卡密不会占用库存；高级席位卡在实际兑换时才会从已启用的高级席位池扣除。</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="singleProductId">绑定商品与交付方式</label>
+                            <select id="singleProductId" name="productId" class="form-control" data-code-product>
+                                <option value="" data-delivery-mode="invite" selected>不绑定商品 · 邮箱邀请</option>
+                                {% for product in card_products|default([], true) %}
+                                <option value="{{ product.id }}" data-delivery-mode="{{ product.delivery_mode|default('invite', true) }}">{{ product.name }} · {{ 'JSON 账号' if product.delivery_mode == 'json' else '邮箱邀请' }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text" data-code-product-help>选择商品后，卡密会保存该商品的交付方式快照；切换系统模式不会改变已生成卡密。</small>
+                        </div>
+                        <div class="form-group">
+                            <label>首次兑换截止 (天数, 可选)</label>
+                            <input type="number" name="expiresDays" class="form-control" placeholder="留空则永久有效" min="1"
+                                max="3650">
+                            <small class="form-text">限制这张卡最晚何时可以首次兑换，不代表兑换后的使用时长。</small>
+                        </div>
+                        <div class="form-group">
+                            <label>卡密有效时长 (可选)</label>
+                            <div class="input-group-clean code-duration-input">
+                                <input type="number" name="validDuration" class="form-control" placeholder="留空则不限制" min="1" max="8760">
+                                <select name="validDurationUnit" class="form-control" aria-label="卡密有效时长单位">
+                                    <option value="hours" selected>小时</option>
+                                    <option value="days">天</option>
+                                </select>
+                            </div>
+                        </div>
+                        <fieldset class="form-group code-timing-fieldset">
+                            <legend>计时方式</legend>
+                            <div class="code-timing-options">
+                                <label class="code-timing-option"><input type="radio" name="validityStartMode" value="redeem" checked onchange="toggleCodeTimingBuffer(this.form)"><span><strong>首次兑换后计时</strong><small>兑换成功后才开始计算有效时长</small></span></label>
+                                <label class="code-timing-option"><input type="radio" name="validityStartMode" value="generation" onchange="toggleCodeTimingBuffer(this.form)"><span><strong>创建后计时</strong><small>创建完成后按设置的缓冲时间开始倒计时</small></span></label>
+                            </div>
+                        </fieldset>
+                        <div class="form-group code-timing-buffer" hidden>
+                            <label>计时缓冲（分钟）</label>
+                            <input type="number" name="timingBufferMinutes" class="form-control" value="0" min="0" max="10080" step="1">
+                            <small class="form-text">0 表示创建完成立即计时；例如填写 30，则创建 30 分钟后开始计算有效期。</small>
+                        </div>
+                        <div class="code-timing-help">到期后兑换码自动失效；已兑换成员由自动任务按实际失效时间处理。</div>
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="checkbox" name="hasWarranty" value="true" style="width: auto; margin: 0;"
+                                    onchange="toggleWarrantyDays(this, 'single-warranty-days-group')">
+                                <span>质保兑换码 (可重复使用)</span>
+                            </label>
+                            <small class="form-text">如果是质保兑换码，在质保期内，如果加入的 Team 被封号，可以重复使用</small>
+                        </div>
+                        <div class="form-group" id="single-warranty-days-group" style="display: none;">
+                            <label>质保时长 *</label>
+                            <div class="input-group-clean" style="width: 100%;">
+                                <input type="number" name="warrantyDuration" class="form-control" value="30" min="1" max="87600">
+                                <select name="warrantyUnit" class="form-control" aria-label="质保时长单位">
+                                    <option value="days" selected>天</option>
+                                    <option value="hours">小时</option>
+                                </select>
+                            </div>
+                            <small class="form-text" style="display: block; margin-top: 8px; color: var(--warning, #c96a28);">已开启质保兑换码。请先在目标 Team 上开启质保车位模式，否则该兑换码将无法加入质保车位。</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">生成兑换码</button>
+                    </form>
+                    <div id="singleResult" class="result-box" style="display: none;">
+                        <h4>生成成功</h4>
+                        <div class="code-display">
+                            <code id="generatedCode"></code>
+                            <button onclick="copyCode()" class="btn btn-sm btn-secondary">复制</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="batchGenerate" class="card-body" style="display: none;">
+                    <form id="batchGenerateForm" onsubmit="generateBatch(event)">
+                        <div class="form-group">
+                            <label>生成数量 *</label>
+                            <input type="number" name="count" class="form-control" placeholder="请输入生成数量" min="1"
+                                max="1000" required>
+                        </div>
+                        <div class="form-group">
+                            <label>兑换席位类型</label>
+                            <select name="seatType" class="form-control">
+                                <option value="standard" selected>标准席位</option>
+                                <option value="premium">高级席位</option>
+                            </select>
+                            <small class="form-text">整批卡密使用同一种席位类型；创建不会占用库存，兑换时才占用对应席位池。</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="batchProductId">绑定商品与交付方式</label>
+                            <select id="batchProductId" name="productId" class="form-control" data-code-product>
+                                <option value="" data-delivery-mode="invite" selected>不绑定商品 · 邮箱邀请</option>
+                                {% for product in card_products|default([], true) %}
+                                <option value="{{ product.id }}" data-delivery-mode="{{ product.delivery_mode|default('invite', true) }}">{{ product.name }} · {{ 'JSON 账号' if product.delivery_mode == 'json' else '邮箱邀请' }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="form-text" data-code-product-help>选择 JSON 商品后，生成数量不能超过当前可售 JSON 库存。</small>
+                        </div>
+                        <div class="form-group">
+                            <label>首次兑换截止 (天数, 可选)</label>
+                            <input type="number" name="expiresDays" class="form-control" placeholder="留空则永久有效" min="1"
+                                max="3650">
+                            <small class="form-text">限制这一批卡最晚何时可以首次兑换，不代表兑换后的使用时长。</small>
+                        </div>
+                        <div class="form-group">
+                            <label>卡密有效时长 (可选)</label>
+                            <div class="input-group-clean code-duration-input">
+                                <input type="number" name="validDuration" class="form-control" placeholder="留空则不限制" min="1" max="8760">
+                                <select name="validDurationUnit" class="form-control" aria-label="卡密有效时长单位">
+                                    <option value="hours" selected>小时</option>
+                                    <option value="days">天</option>
+                                </select>
+                            </div>
+                        </div>
+                        <fieldset class="form-group code-timing-fieldset">
+                            <legend>计时方式</legend>
+                            <div class="code-timing-options">
+                                <label class="code-timing-option"><input type="radio" name="validityStartMode" value="redeem" checked onchange="toggleCodeTimingBuffer(this.form)"><span><strong>首次兑换后计时</strong><small>每张卡在首次兑换成功后开始计时</small></span></label>
+                                <label class="code-timing-option"><input type="radio" name="validityStartMode" value="generation" onchange="toggleCodeTimingBuffer(this.form)"><span><strong>创建后计时</strong><small>整批创建后按设置的缓冲时间开始倒计时</small></span></label>
+                            </div>
+                        </fieldset>
+                        <div class="form-group code-timing-buffer" hidden>
+                            <label>计时缓冲（分钟）</label>
+                            <input type="number" name="timingBufferMinutes" class="form-control" value="0" min="0" max="10080" step="1">
+                            <small class="form-text">0 表示创建完成立即计时；例如填写 30，则整批创建 30 分钟后开始计算有效期。</small>
+                        </div>
+                        <div class="code-timing-help">到期后兑换码自动失效；已兑换成员由自动任务按实际失效时间处理。</div>
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                                <input type="checkbox" name="hasWarranty" value="true" style="width: auto; margin: 0;"
+                                    onchange="toggleWarrantyDays(this, 'batch-warranty-days-group')">
+                                <span>质保兑换码 (可重复使用)</span>
+                            </label>
+                            <small class="form-text">如果是质保兑换码，在质保期内，如果加入的 Team 被封号，可以重复使用</small>
+                        </div>
+                        <div class="form-group" id="batch-warranty-days-group" style="display: none;">
+                            <label>质保时长 *</label>
+                            <div class="input-group-clean" style="width: 100%;">
+                                <input type="number" name="warrantyDuration" class="form-control" value="30" min="1" max="87600">
+                                <select name="warrantyUnit" class="form-control" aria-label="质保时长单位">
+                                    <option value="days" selected>天</option>
+                                    <option value="hours">小时</option>
+                                </select>
+                            </div>
+                            <small class="form-text" style="display: block; margin-top: 8px; color: var(--warning, #c96a28);">已开启质保兑换码。请先在目标 Team 上开启质保车位模式，否则该兑换码将无法加入质保车位。</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">批量生成</button>
+                    </form>
+                    <div id="batchResult" class="result-box" style="display: none;">
+                        <h4>批量生成成功</h4>
+                        <p>成功生成 <strong id="batchTotal">0</strong> 个兑换码</p>
+                        <textarea id="batchCodes" readonly rows="5" class="form-control"
+                            style="margin: 10px 0;"></textarea>
+                        <button onclick="copyBatchCodes()" class="btn btn-sm btn-secondary">复制全部</button>
+                        <button onclick="downloadCodes()" class="btn btn-sm btn-secondary">下载</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成员管理 模态框 -->
+    <div id="manageMembersModal" class="modal-overlay team-drawer team-drawer-members" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTeamName" tabindex="-1">
+            <div class="modal-header">
+                <div class="modal-header-copy">
+                    <h3 id="modalTeamName">Team 成员管理</h3>
+                    <small id="modalTeamEmail" class="text-muted" title=""></small>
+                </div>
+                <button type="button" class="modal-close" aria-label="关闭成员管理" onclick="hideModal('manageMembersModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- 添加成员表单 -->
+                <div class="content-section member-invite-section">
+                    <form id="addMemberForm" onsubmit="handleAddMember(event)" class="member-invite-form">
+                        <div class="form-group member-invite-fields">
+                            <label for="memberInvitePairs">新增成员和兑换码</label>
+                            <textarea id="memberInvitePairs" name="memberInvitePairs" class="form-control" rows="4"
+                                placeholder="每行一组：邮箱 ---- 兑换码&#10;user1@example.com ---- ABCD-EFGH-JKLM-NPQR" required></textarea>
+                            <small class="form-text">每个邮箱必须绑定独立兑换码；席位类型和兑换计时均按兑换码自动确定。</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary member-invite-submit" id="addMemberSubmitBtn">
+                            <i data-lucide="user-plus"></i> 发送邀请
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 已加入成员 -->
+                <div class="content-section member-list-section">
+                    <h4>已加入成员</h4>
+                    <div class="table-container member-table-container">
+                        <table class="data-table member-table">
+                            <thead>
+                                <tr>
+                                    <th>邮箱</th>
+                                    <th class="member-identity-column">身份 / 席位</th>
+                                    <th class="member-date-column">加入时间</th>
+                                    <th class="member-actions-column">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalJoinedMembersTableBody">
+                                <!-- 动态加载内容 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 待加入成员 -->
+                <div class="content-section member-list-section member-list-section-last">
+                    <h4>待加入成员 (邀请中)</h4>
+                    <div class="table-container member-table-container">
+                        <table class="data-table member-table">
+                            <thead>
+                                <tr>
+                                    <th>邮箱</th>
+                                    <th class="member-identity-column">身份 / 席位</th>
+                                    <th class="member-date-column">邀请时间</th>
+                                    <th class="member-actions-column">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modalInvitedMembersTableBody">
+                                <!-- 动态加载内容 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="hideModal('manageMembersModal')">关闭</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+
+    {% if user %}
+    <script src="/static/js/main.js?v={{ app_version|default('dev', true) }}"></script>
+    <script>
+        if (window.lucide) lucide.createIcons();
+    </script>
+    {% endif %}
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,109 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'order_detail' %}
+{% from "agent/_macros.html" import money, status_badge %}
+{% set order = order|default({}) %}
+{% set return_query = {'scope': request.query_params.get('scope', 'own' if order.is_own else 'customers'), 'q': request.query_params.get('q', ''), 'status': request.query_params.get('status', ''), 'start_date': request.query_params.get('start_date', ''), 'end_date': request.query_params.get('end_date', ''), 'page': request.query_params.get('page', '1')} %}
+{% block title %}订单详情 - 客户工作台{% endblock %}
+
+{% block content %}
+<div class="agent-page-head agent-order-page-head">
+    <div>
+        <a class="agent-link" href="/agent/orders?{{ return_query|urlencode }}"><i data-lucide="arrow-left" aria-hidden="true"></i>返回订单</a>
+        <h1>订单 {{ order.order_no|default('待生成', true) }}</h1>
+        <p>创建于 {{ order.created_at|default('-', true) }} · {{ status_badge(order.delivery_status, order.delivery_status_label|default('处理中', true)) }}</p>
+    </div>
+    <div class="agent-page-actions">
+        {% if order.is_own and order.can_cancel %}<button type="button" class="agent-btn agent-btn-danger" data-agent-confirm data-url="/agent/orders/{{ order.id }}/cancel" data-method="post" data-message="确认取消预约并将全额款项退回余额？">取消预约并退款</button>{% endif %}
+        <button type="button" class="agent-btn agent-btn-secondary" data-agent-refresh data-url="/agent/orders/{{ order.id|default('', true) }}?{{ return_query|urlencode }}"><i data-lucide="refresh-cw" aria-hidden="true"></i>刷新状态</button>
+    </div>
+</div>
+
+<div class="agent-order-layout">
+    <section class="agent-card agent-order-summary">
+        <div class="agent-card-head"><h2>订单信息</h2></div>
+        <dl class="agent-kv-list">
+            {% if not order.is_own %}<div><dt>所属客户</dt><dd>{{ order.owner_name }} · {{ order.owner_agent_no|default('', true) }}</dd></div>{% endif %}
+            <div><dt>商品</dt><dd>{{ order.product_name|default('-', true) }}</dd></div>
+            <div><dt>数量</dt><dd>{{ order.quantity|default(1, true) }}</dd></div>
+            <div><dt>成交金额</dt><dd>{{ money(order.amount_minor|default(0, true)) }}</dd></div>
+            <div><dt>退款状态</dt><dd>{{ order.payment_status_label|default('已支付', true) }}{% if order.refunded_amount|default(0, true) %} · 已退 {{ money(order.refunded_amount) }}{% endif %}</dd></div>
+            <div><dt>我的返佣</dt><dd>{{ money(order.commission_net_amount|default(0, true)) }}</dd></div>
+            <div><dt>返佣明细</dt><dd>毛额 {{ money(order.commission_gross_amount|default(0, true)) }} · 已冲回 {{ money(order.commission_reversed_amount|default(0, true)) }}</dd></div>
+            <div><dt>支付方式</dt><dd>客户余额</dd></div>
+            <div><dt>交付状态</dt><dd>{{ status_badge(order.delivery_status, order.delivery_status_label|default('待交付', true)) }}</dd></div>
+            {% if order.fulfillment_status == 'queued' %}<div><dt>排队位置</dt><dd>第 {{ order.queue_position|default('—', true) }} 位{% if order.queue_ahead is not none %} · 前面还有 {{ order.queue_ahead }} 单{% endif %}</dd></div>{% endif %}
+        </dl>
+    </section>
+
+    {% if not order.is_own %}
+    <section class="agent-card agent-delivery-panel" aria-label="客户订单明细">
+        <div class="agent-card-head"><div><h2>商品明细</h2></div></div>
+        <div class="agent-table-wrap"><table class="agent-table"><thead><tr><th>商品</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>
+        {% for item in order['items'] %}<tr><td>{{ item.product_name }}</td><td>{{ item.quantity }}</td><td>{{ money(item.unit_price) }}</td><td>{{ money(item.line_total) }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    </section>
+    {% else %}<section class="agent-card agent-delivery-panel" id="order-delivery" tabindex="-1">
+        <div class="agent-card-head"><h2>商品明细</h2></div>
+        <div class="agent-table-wrap agent-order-item-table"><table class="agent-table"><thead><tr><th>商品</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>{% for item in order['items']|default([], true) %}<tr><td>{{ item.product_name }}</td><td>{{ item.quantity }}</td><td>{{ money(item.unit_price) }}</td><td>{{ money(item.line_total) }}</td></tr>{% endfor %}</tbody></table></div>
+        <div class="agent-card-head agent-delivery-panel-head">
+            <div>
+                <h2>我的 CDK · 交付结果</h2>
+                <p class="agent-field-help">{% if order.delivery_items %}已为你生成以下交付内容，可直接复制或下载。{% elif order.fulfillment_status == 'queued' %}预约已进入队列，可在此查看后续发货结果。{% else %}在此查看本次采购的交付内容与状态。{% endif %}</p>
+            </div>
+            {% if order.delivery_items %}
+            <div class="agent-button-row"><button type="button" class="agent-btn agent-btn-primary" data-ui-copy-delivery><i data-lucide="copy" aria-hidden="true"></i>复制全部卡密</button>{% if order.can_download %}<button type="button" class="agent-btn agent-btn-secondary" data-agent-download data-url="/agent/orders/{{ order.id|default('', true) }}/download" data-filename="order-{{ order.order_no|default('delivery', true) }}.txt"><i data-lucide="download" aria-hidden="true"></i>下载全部</button>{% endif %}</div>
+            {% endif %}
+        </div>
+
+        {% if order.delivery_items %}
+        <div class="agent-delivery-list">
+            {% for item in order.delivery_items %}
+            <article class="agent-delivery-row">
+                <div class="agent-delivery-code-head">
+                    <div class="agent-delivery-code-value">
+                        <span>卡密 {{ loop.index }}</span>
+                        <code class="agent-sensitive-code">{{ item.code|default('-', true) }}</code>
+                    </div>
+                    <div class="agent-delivery-code-actions">
+                        <span class="agent-code-lifecycle">{{ item.status_label }}</span>
+                        <button type="button" class="agent-icon-button agent-copy-code" data-copy-value="{{ item.code|default('', true) }}" data-copy-success="卡密已复制" title="复制卡密" aria-label="复制卡密 {{ loop.index }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+                        </button>
+                    </div>
+                </div>
+
+                {% set card = item.warranty|default(item, true) %}
+                {% if card.redemption_policy == 'multi_account' %}
+                <div class="agent-code-countdown"><span>多账号质保码</span><strong>{{ item.timer_label }}</strong></div>
+                <dl class="agent-delivery-meta">
+                    <div><dt>成功兑换次数</dt><dd>已成功 {{ card.used_redemptions|default(0, true) }} 次 / {% if card.max_redemptions is none %}总次数不限{% else %}总上限 {{ card.max_redemptions }} 次{% endif %}{% if card.reserved_redemptions|default(0, true) %}，另有 {{ card.reserved_redemptions }} 次处理中{% endif %}</dd></div>
+                    <div><dt>绑定 / 上限</dt><dd>{{ card.binding_count|default(0, true) }} / {{ card.max_bindings }} 个账号</dd></div>
+                    <div><dt>起算规则</dt><dd>{{ '采购开卡即计时' if card.warranty_start_mode == 'creation' else '首次成功兑换起算' }} {{ card.warranty_duration_hours }} 小时</dd></div>
+                    {% if card.warranty_start_mode == 'first_success' and card.activation_deadline and not card.warranty_deadline and not card.warranty_started_at and not card.used_redemptions %}<div><dt>首次兑换截止</dt><dd>{{ card.activation_deadline }}（北京时间）</dd></div>{% endif %}
+                    <div><dt>整卡到期</dt><dd>{{ card.warranty_deadline|default('首次成功兑换后确定', true) }}{% if card.warranty_deadline %}（北京时间）{% endif %}</dd></div>
+                </dl>
+                <p class="agent-field-help">每件商品发放 1 张卡密；以上为本卡采购时保存的规则。新增和换绑不续期，次数用完后已有账号可使用至到期；整卡到期或首次兑换超期后失效并自动清退。</p>
+                {% else %}<div class="agent-code-countdown" data-agent-countdown data-timer-status="{{ item.timer_status }}" data-start-at="{{ item.timer_start_iso|default('', true) }}" data-release-at="{{ item.release_at_iso|default('', true) }}">
+                    <span>{% if item.timer_status == 'buffering' %}缓冲期剩余{% elif item.timer_status == 'running' %}卡密有效期剩余{% elif item.timer_status == 'finished' %}计时已结束{% else %}计时状态{% endif %}</span>
+                    <strong data-countdown-value>{{ item.timer_label }}</strong>
+                </div>
+
+                <dl class="agent-delivery-meta">
+                    <div><dt>缓冲时间</dt><dd>{{ item.buffer_minutes|default(0, true) }} 分钟</dd></div>
+                    <div><dt>卡密有效期</dt><dd>{% if item.valid_hours %}{{ item.valid_hours }} 小时{% else %}按兑换规则{% endif %}</dd></div>
+                    <div><dt>开始计时</dt><dd>{{ item.timer_start_at|default('兑换成功后', true) }}</dd></div>
+                    <div><dt>席位释放</dt><dd>{{ item.release_at|default('按兑换时间计算', true) }}</dd></div>
+                </dl>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        {% elif not order.manual_delivery_items %}
+        <div class="agent-empty">
+            <strong>{% if order.delivery_status == 'refunded' %}交付内容已随退款作废{% else %}暂无交付内容{% endif %}</strong>
+            <p>{% if order.delivery_status == 'refunded' %}该订单已经退款，原交付码不可继续使用。{% elif order.fulfillment_status == 'queued' %}高级席位补货后将按排队顺序自动发送 CDK。{% else %}该订单当前没有可展示的卡密。{% endif %}</p>
+        </div>
+        {% endif %}
+        {% if order.manual_delivery_items %}<div class="agent-manual-delivery-list">{% for item in order.manual_delivery_items %}<article><h3>交付内容 {{ loop.index }}</h3>{% if item.payload %}<pre>{{ item.payload }}</pre>{% else %}<p class="agent-field-help">待交付</p>{% endif %}{% if item.delivered_at %}<small>{{ item.delivered_at }}</small>{% endif %}</article>{% endfor %}</div>{% endif %}
+    </section>{% endif %}
+</div>
+{% endblock %}

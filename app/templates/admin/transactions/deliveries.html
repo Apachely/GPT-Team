@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}交付记录 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+  <header class="agent-admin-header"><h1>交付记录</h1><a class="btn btn-secondary" href="/admin/records">邀请记录管理</a></header>
+  <form class="agent-admin-filters" method="get">
+    <div class="form-group"><label>搜索</label><input class="form-control" name="q" value="{{ q }}" placeholder="邮箱 / 卡密"></div>
+    <div class="form-group"><label>交付方式</label><select class="form-control" name="mode"><option value="">全部</option><option value="invite"{% if mode == 'invite' %} selected{% endif %}>邮箱邀请</option><option value="json"{% if mode == 'json' %} selected{% endif %}>JSON 账号</option></select></div>
+    <button class="btn btn-primary">筛选</button>
+  </form>
+  <div class="table-container"><table class="data-table"><thead><tr><th>账号邮箱</th><th>交付方式</th><th>卡密</th><th>订单</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead><tbody>
+    {% for row in rows %}<tr><td>{{ row.email }}</td><td>{{ '邮箱邀请' if row.mode == 'invite' else 'JSON 账号' }}</td><td><code>{{ row.code }}</code></td><td>{% if row.order_id %}<a href="/admin/agent-orders/{{ row.order_id }}">#{{ row.order_id }}</a>{% else %}管理员发卡{% endif %}</td><td>{{ row.status_label }}</td><td>{{ row.created_at|format_datetime }}</td><td><a class="btn btn-secondary btn-sm" href="/admin/support?q={{ row.code|urlencode }}">售后记录</a></td></tr>
+    {% else %}<tr><td colspan="7"><div class="empty-state"><p>暂无交付记录</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% include "admin/transactions/_pagination.html" %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

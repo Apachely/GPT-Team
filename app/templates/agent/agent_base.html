@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+{% from "agent/_navigation.html" import navigation as agent_navigation, breadcrumb %}
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="same-origin">
+    <title>{% block title %}客户工作台 - {{ site_name|default('运营平台', true) }}{% endblock %}</title>
+    <script>window.__ASSET_VERSION__ = {{ app_version|default('dev', true)|tojson }};</script>
+    <link rel="icon" type="image/png" href="{{ site_logo|default('/static/brand/black-cat-logo.png', true) }}">
+    {% block agent_styles %}<link rel="stylesheet" href="/static/css/agent-workbench.css?v={{ app_version|default('dev', true) }}"><link rel="stylesheet" href="/static/css/agent-relay.css?v={{ app_version|default('dev', true) }}"><link rel="stylesheet" href="/static/css/agent-theme.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+    {% if not agent_public_page|default(false) %}<link rel="stylesheet" href="/static/css/agent-announcements.css?v={{ app_version|default('dev', true) }}-member1">{% endif %}
+    <script src="/static/js/vendor/lucide.min.js?v=1.41.0" defer></script>
+    <script src="/static/js/csrf.js?v={{ app_version|default('dev', true) }}"></script>
+    <script>try { if (localStorage.getItem('agent.theme') === 'dark') document.documentElement.classList.add('agent-theme-dark'); } catch (_) {}</script>
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="agent-portal{% if agent_public_page|default(false) %} agent-public-page{% endif %}" data-ui="workbench" data-page="{{ agent_active_page|default('') }}">
+{% if not agent_public_page|default(false) %}
+{% set summary = agent_summary|default({}) %}
+{% set agent_no = summary.agent_no|default('待生成', true) %}
+<div class="agent-shell">
+    <aside class="agent-sidebar" id="agentSidebar" aria-label="客户工作台导航">
+        <div class="agent-brand">
+            <img src="{{ site_logo|default('/static/brand/black-cat-logo.png', true) }}" alt="" class="agent-brand-logo">
+            <div>
+                <strong>{{ site_name|default('运营平台', true) }}</strong>
+                <span>客户工作台</span>
+            </div>
+        </div>
+
+        {{ agent_navigation(agent_active_page|default(''), summary) }}
+
+        <div class="agent-sidebar-account">
+            <div class="agent-avatar-wrap"><div class="agent-avatar">{{ (summary.display_name|default('代', true))[:1] }}</div><span class="agent-avatar-status" aria-label="在线"></span></div>
+            <div class="agent-sidebar-account-copy">
+                <div class="agent-account-title"><strong>{{ summary.display_name|default('客户用户', true) }}</strong></div>
+                <button type="button" class="agent-account-uuid" data-copy-value="{{ agent_no }}" title="复制客户编号：{{ agent_no }}"><i data-lucide="copy" aria-hidden="true"></i><code>{{ agent_no }}</code></button>
+            </div>
+            <button type="button" class="agent-account-logout" data-agent-logout data-url="/agent/auth/logout" aria-label="退出登录" title="退出登录"><i data-lucide="log-out" aria-hidden="true"></i><span class="agent-sr-only">退出登录</span></button>
+        </div>
+    </aside>
+    <div class="agent-sidebar-backdrop" data-agent-sidebar-close></div>
+
+    <div class="agent-workspace">
+        <main class="agent-main" id="mainContent" data-fast-nav-root>
+            <header class="agent-topbar">
+                <button type="button" class="agent-icon-button agent-sidebar-toggle" data-ui-sidebar-toggle aria-controls="agentSidebar" aria-expanded="true" aria-label="折叠导航" title="折叠导航"><span data-ui-sidebar-collapse><i data-lucide="panel-left-close" aria-hidden="true"></i></span><span data-ui-sidebar-expand hidden><i data-lucide="panel-left-open" aria-hidden="true"></i></span></button>
+                <button type="button" class="agent-icon-button agent-sidebar-open-button" data-agent-sidebar-open aria-controls="agentSidebar" aria-label="打开导航" title="打开导航"><i data-lucide="menu" aria-hidden="true"></i></button>
+                {{ breadcrumb(agent_active_page|default('')) }}
+                <button type="button" class="agent-icon-button agent-theme-toggle" data-agent-theme-toggle aria-label="切换深浅色模式" title="切换深浅色模式"><i data-lucide="moon" data-agent-theme-icon aria-hidden="true"></i></button>
+            </header>
+            {% include "agent/_announcements.html" %}
+            {% block content %}{% endblock %}
+        </main>
+        <footer class="agent-footer">{{ site_name|default('运营平台', true) }} · 客户工作台</footer>
+    </div>
+</div>
+{% else %}
+<main class="agent-public-shell" id="mainContent">
+    {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<div class="agent-toast-stack" id="agentToastStack" aria-live="polite" aria-atomic="false"></div>
+<div class="agent-modal-backdrop" id="agentConfirmModal" aria-hidden="true">
+    <section class="agent-modal" role="dialog" aria-modal="true" aria-labelledby="agentConfirmTitle" tabindex="-1">
+        <div class="agent-modal-head">
+            <h2 id="agentConfirmTitle">确认操作</h2>
+            <button type="button" class="agent-icon-button" data-agent-confirm-cancel aria-label="关闭">×</button>
+        </div>
+        <div class="agent-modal-body">
+            <p id="agentConfirmMessage">确定继续吗？</p>
+            <p class="agent-security-note" id="agentConfirmNote" hidden></p>
+        </div>
+        <div class="agent-modal-actions">
+            <button type="button" class="agent-btn agent-btn-secondary" data-agent-confirm-cancel>取消</button>
+            <button type="button" id="agentConfirmOk" class="agent-btn agent-btn-primary" data-agent-confirm-ok>确认</button>
+        </div>
+    </section>
+</div>
+{% if agent_public_page|default(false) %}<script src="/static/js/verification-cooldown.js?v={{ app_version|default('dev', true) }}-otp60"></script>{% endif %}
+<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}-otp60" defer></script>
+<script src="/static/js/agent-theme.js?v={{ app_version|default('dev', true) }}" defer></script>
+{% if not agent_public_page|default(false) %}<script src="/static/js/workspace.js?v={{ app_version|default('dev', true) }}" defer></script>{% endif %}
+{% block presentation_scripts %}<script src="/static/js/agent-ui.js?v={{ app_version|default('dev', true) }}" defer></script>{% endblock %}
+{% if not agent_public_page|default(false) %}<script src="/static/js/agent-purchase-ui.js?v={{ app_version|default('dev', true) }}" defer></script>{% endif %}
+{% if not agent_public_page|default(false) %}
+<script src="/static/js/vendor/markdown-it.min.js?v=14.1.0" defer></script>
+<script src="/static/js/agent-announcements.js?v={{ app_version|default('dev', true) }}-member1" defer></script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,7 @@
+<div class="json-pagination">
+  <span>共 {{ json_total }} 条{% if json_total %} · 每页 25 条{% endif %}</span>
+  <div><span>{{ json_page }} / {{ json_page_count }}</span>
+    {% if json_page > 1 %}<a class="btn btn-secondary json-icon-button" href="{{ json_prev_url }}" aria-label="上一页" title="上一页"><i data-lucide="chevron-left" aria-hidden="true"></i></a>{% else %}<button class="btn btn-secondary json-icon-button" type="button" aria-label="上一页" disabled><i data-lucide="chevron-left" aria-hidden="true"></i></button>{% endif %}
+    {% if json_page < json_page_count %}<a class="btn btn-secondary json-icon-button" href="{{ json_next_url }}" aria-label="下一页" title="下一页"><i data-lucide="chevron-right" aria-hidden="true"></i></a>{% else %}<button class="btn btn-secondary json-icon-button" type="button" aria-label="下一页" disabled><i data-lucide="chevron-right" aria-hidden="true"></i></button>{% endif %}
+  </div>
+</div>

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% set active_page = 'settings' %}
+{% from "admin/agents/_module.html" import system_navigation %}
+{% block title %}管理员邀请码 - 运营平台{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/static/css/agent.css?v={{ app_version|default('dev', true) }}">{% endblock %}
+{% block content %}
+<div class="team-dashboard-page agent-admin-module">
+    {{ system_navigation('invites') }}
+    {% include "admin/settings/_agent_invites_panel.html" %}
+</div>
+{% endblock %}
+{% block extra_js %}<script src="/static/js/agent.js?v={{ app_version|default('dev', true) }}"></script>{% endblock %}

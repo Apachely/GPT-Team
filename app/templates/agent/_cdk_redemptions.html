@@ -1,0 +1,7 @@
+<section class="agent-card agent-card-flush" data-cdk-redemptions{% if channel_agent_no|default('') %} data-channel-agent-no="{{ channel_agent_no }}"{% endif %} aria-label="CDK 兑换记录">
+    <div class="agent-card-head"><div><h2>CDK 兑换记录</h2><p>待交付的商品可在这里重新查询并领取。</p></div><button class="agent-btn agent-btn-secondary agent-btn-sm" type="button" data-cdk-redemptions-refresh><i data-lucide="refresh-cw" aria-hidden="true"></i>刷新记录</button></div>
+    <p class="agent-page-hint" data-cdk-redemptions-status role="status">正在读取兑换记录…</p>
+    <div class="agent-table-wrap" data-cdk-redemptions-table><table class="agent-table"><thead><tr><th>兑换内容</th><th>交付状态</th><th>兑换时间</th><th>操作</th></tr></thead><tbody data-cdk-redemptions-rows></tbody></table></div>
+    <div class="agent-empty agent-cdk-redemptions-empty" data-cdk-redemptions-empty hidden><i data-lucide="inbox" aria-hidden="true"></i><strong>暂无兑换记录</strong><p>兑换成功后，余额或商品交付状态会显示在这里。</p></div>
+    <div class="agent-pagination"><span class="agent-pagination-info" data-cdk-redemptions-page aria-live="polite"></span><div class="agent-pagination-links"><button type="button" class="agent-btn agent-btn-secondary agent-btn-sm" data-cdk-redemptions-prev disabled>上一页</button><button type="button" class="agent-btn agent-btn-secondary agent-btn-sm" data-cdk-redemptions-next disabled>下一页</button></div></div>
+</section>

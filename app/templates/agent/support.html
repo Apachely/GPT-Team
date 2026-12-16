@@ -1,0 +1,26 @@
+{% extends "agent/agent_base.html" %}
+{% set agent_active_page = 'support' %}
+{% from "agent/_macros.html" import pager %}
+{% block title %}售后 - 会员中心{% endblock %}
+{% block content %}
+<header class="agent-page-head"><h1>售后</h1><button class="agent-btn agent-btn-primary" type="button" data-workspace-open="agentSupportDrawer"><i data-lucide="plus" aria-hidden="true"></i>提交工单</button></header>
+<div class="agent-table-wrap"><table class="agent-table"><thead><tr><th>工单 / 订单</th><th>问题</th><th>状态</th><th>处理结果</th><th>操作</th></tr></thead><tbody>
+{% for ticket in tickets %}
+<tr><td>#{{ ticket.id }}{% if ticket.order_id %}<div><a href="/agent/orders/{{ ticket.order_id }}">订单 #{{ ticket.order_id }}</a></div>{% endif %}</td><td class="workspace-support-copy">{{ ticket.reason }}</td><td>{{ support_states.get(ticket.status, ticket.status) }}</td><td class="workspace-support-copy">{{ ticket.resolution or '-' }}</td><td>{% if ticket.status == 'waiting_user' %}<button class="agent-btn agent-btn-secondary" type="button" data-agent-support-reply="{{ ticket.id }}" data-workspace-open="agentReplyDrawer">补充资料</button>{% else %}-{% endif %}</td></tr>
+{% else %}<tr><td colspan="5"><div class="agent-empty"><strong>暂无售后工单</strong></div></td></tr>{% endfor %}
+</tbody></table></div>
+{{ pager(pagination, '/agent/support') }}
+<dialog class="workspace-drawer" id="agentSupportDrawer" aria-labelledby="agentSupportTitle">
+  <header class="workspace-drawer-head"><h2 id="agentSupportTitle">提交售后工单</h2><button class="agent-icon-button" type="button" data-workspace-close aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button></header>
+  <div class="workspace-drawer-body"><form class="agent-form" method="post" action="/agent/support" data-agent-form>
+    <div class="agent-field"><label>订单编号</label><input class="agent-input" name="order_id" type="number" min="1" value="{{ request.query_params.get('order_id','') }}" required></div>
+    <div class="agent-field"><label>卡密（可选）</label><input class="agent-input" name="code" maxlength="128" autocomplete="off"></div>
+    <div class="agent-field"><label>问题描述</label><textarea class="agent-input" name="reason" rows="6" maxlength="4000" required></textarea></div>
+    <button type="submit" class="agent-btn agent-btn-primary">提交工单</button>
+  </form></div>
+</dialog>
+<dialog class="workspace-drawer" id="agentReplyDrawer" aria-labelledby="agentReplyTitle">
+  <header class="workspace-drawer-head"><h2 id="agentReplyTitle">补充资料</h2><button class="agent-icon-button" type="button" data-workspace-close aria-label="关闭"><i data-lucide="x" aria-hidden="true"></i></button></header>
+  <div class="workspace-drawer-body"><form class="agent-form" id="agentSupportReplyForm" method="post" data-agent-form><div class="agent-field"><label>补充内容</label><textarea class="agent-input" name="reason" rows="6" maxlength="2000" required></textarea></div><button type="submit" class="agent-btn agent-btn-primary">提交补充</button></form></div>
+</dialog>
+{% endblock %}
